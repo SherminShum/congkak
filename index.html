@@ -565,6 +565,8 @@ let epoch = 0, aiTimer = null, lastRemoteSeq = -1, noticeKey = "", noticeArgs = 
 let user = null, fbAuth = null, fbDb = null, authMsgKey = "", authMsgArgs = {}, authTab = "login";
 let friends = [], reqs = [], socialUnsubs = [], chatUnsub = null, chatTarget = null, oppProfile = null, friendBtnTimer = null;
 const PFX = "congkak-room-v7-";
+  const TURN_MS = 12000; 
+
 
 function t(key, args = {}) {
   const str = T[lang][key] ?? T.en[key] ?? key;
@@ -1276,7 +1278,8 @@ function chooseOrder(p, goFirst) {
   if (!isAuthority() || !state || state.phase !== "choose" || state.diceWinner !== p) return;
   state.firstPlayer = goFirst ? p : 1 - p;
   state.turn = state.firstPlayer; state.phase = "playing";
-  beginTurn();
+  state.deadline = mode === "online" ? Date.now() + TURN_MS : null;
+
 }
 
 // ----- Play phase -----
@@ -1468,7 +1471,7 @@ function joinRoom() {
 }
 
 setInterval(() => {
-  updateTimer();
+(state.deadline - Date.now()) / TURN_MS;
   if (!state || mode !== "online" || role !== "host" || state.phase !== "playing" ||
       state.busy || !state.deadline || Date.now() < state.deadline) return;
   const mv = chooseMove(state.turn, true);
