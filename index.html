@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congkak</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--green:#315947;--muted:#6f7668}
+*{box-sizing:border-box}
+body{margin:0;color:#efe4c7;background-color:#4a2616;background-image:radial-gradient(ellipse at 50% -10%,rgba(255,214,140,.38),transparent 55%),radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.55),transparent 60%),repeating-linear-gradient(90deg,rgba(40,20,10,.18) 0,rgba(40,20,10,.18) 2px,transparent 2px,transparent 54px),repeating-linear-gradient(0deg,rgba(255,220,150,.04) 0,rgba(255,220,150,.04) 1px,transparent 1px,transparent 18px);background-attachment:fixed;font-family:"Yu Mincho","Hiragino Mincho ProN","Songti TC","Noto Serif TC",serif}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}
+.app{max-width:1100px;margin:auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;border:3px solid #d2ad6a;border-radius:14px;padding:12px 18px;background:linear-gradient(180deg,#8a5636,#5b3521 45%,#3e2315);box-shadow:inset 0 2px 0 rgba(255,225,160,.55),inset 0 -4px 8px rgba(0,0,0,.5),0 0 0 3px #2c1a10,0 14px 24px rgba(0,0,0,.55),0 3px 0 #1d100a}
+h1{margin:0;font-size:clamp(26px,5vw,38px);color:#f6e2a8;letter-spacing:8px;text-shadow:0 1px 0 #e0bd72,0 2px 0 #c39a52,0 3px 0 #a67f3f,0 4px 0 #8a6630,0 5px 0 #6e5025,0 6px 0 #543b1c,0 10px 14px rgba(0,0,0,.7)}
+h2{margin:0;font-size:21px}
+.subtitle{margin:4px 0 0;color:#fff4cf;text-shadow:1px 2px 0 #352018}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input{border:2px solid #9a7a45;background:linear-gradient(180deg,#efe0b5,#fff6d6);border-radius:8px;padding:9px 10px;color:#3d3327;box-shadow:inset 0 3px 6px rgba(80,50,15,.45),0 1px 0 rgba(255,235,180,.6)}
+input{min-width:0;width:100%}input:focus,select:focus{outline:3px solid rgba(240,200,110,.7);outline-offset:1px}
+input[type=range]{width:95px;padding:0;accent-color:var(--green)}
+button{border:2px solid #d2ad6a;border-radius:9px;padding:10px 15px;background:linear-gradient(180deg,#5d8a73,#3a6652 48%,#284a3a);color:#fff4d3;font-weight:700;text-shadow:1px 1px 0 #1c2d25;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 6px rgba(0,0,0,.35),0 5px 0 #17281f,0 10px 14px rgba(0,0,0,.45);transition:transform .12s,box-shadow .12s,filter .12s}
+button.secondary{background:linear-gradient(180deg,#fbf1d3,#ddcb9d 55%,#bfa970);color:#4b4232;border-color:#a88a55;text-shadow:none;box-shadow:inset 0 2px 0 #fffdf0,inset 0 -3px 6px rgba(110,80,30,.35),0 5px 0 #7a6238,0 10px 14px rgba(0,0,0,.4)}
+button.outline{background:transparent;color:#eadbb3;border:1px solid #c2a878;box-shadow:none}
+button.danger{background:transparent;color:#f1b5a6;border:1px solid #bd7c68;box-shadow:none}
+button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12)}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1px 0 #17281f,0 3px 5px rgba(0,0,0,.4)}
+.card{background:rgba(255,253,245,.94);border:1px solid #d4ccb1;border-radius:8px;padding:20px;margin-top:18px}
+#lobby{position:relative;overflow:hidden;max-width:900px;margin:18px auto 0;padding:28px 24px 22px;border:6px solid transparent;border-radius:20px;background:linear-gradient(145deg,#7e4e33,#52301f 50%,#6a4029) padding-box,linear-gradient(145deg,#f3d58f,#a5793a 40%,#e8c277 60%,#7a5524) border-box;box-shadow:inset 0 2px 0 rgba(255,230,170,.35),inset 0 0 50px rgba(0,0,0,.55),0 2px 0 #e0bd72,0 22px 0 -8px #2a170d,0 36px 40px rgba(0,0,0,.65);color:#fff8df}
+#lobby::before{content:"";position:absolute;inset:10px;border:1px solid rgba(232,194,119,.7);border-radius:12px;box-shadow:inset 0 0 0 4px rgba(0,0,0,.18);pointer-events:none}
+.grid{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;perspective:1100px;margin-top:20px}
+.option{position:relative;min-height:230px;border:2px solid #b88c4f;border-radius:14px;padding:16px 14px;background:linear-gradient(180deg,rgba(255,225,170,.16),transparent 38%),linear-gradient(150deg,#8a5a3f,#4d2e1f 70%);box-shadow:inset 0 2px 0 rgba(255,230,170,.4),inset 0 -10px 18px rgba(0,0,0,.4),0 3px 0 #2a170d,0 10px 0 -2px #1f1109,0 22px 26px rgba(0,0,0,.55);transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.option:hover{transform:translateY(-8px) rotateX(5deg);box-shadow:inset 0 2px 0 rgba(255,230,170,.5),inset 0 -10px 18px rgba(0,0,0,.4),0 3px 0 #2a170d,0 14px 0 -2px #1f1109,0 34px 36px rgba(0,0,0,.6),0 0 26px rgba(240,200,110,.28)}
+.option:nth-child(1):hover{transform:translateY(-8px) rotateX(5deg) rotateY(4deg)}
+.option:nth-child(3):hover{transform:translateY(-8px) rotateX(5deg) rotateY(-4deg)}
+.option::before{content:"";display:block;width:52px;height:52px;margin:-4px auto 10px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff9dd 0 8%,#8da0bd 9% 19%,#3158a5 20% 62%,#192e62 63%);box-shadow:inset -6px -8px 12px rgba(0,0,0,.55),inset 4px 4px 8px rgba(255,255,255,.35),0 12px 10px -4px rgba(0,0,0,.6);animation:marbleFloat 3.4s ease-in-out infinite}
+.option:nth-child(2)::before{background:radial-gradient(circle at 32% 28%,#fff9dd 0 8%,#a6cf84 9% 19%,#4b9d43 20% 62%,#24572d 63%);animation-delay:-1.1s}
+.option:nth-child(3)::before{background:radial-gradient(circle at 32% 28%,#fff9dd 0 8%,#eaa2a0 9% 19%,#b94a43 20% 62%,#742721 63%);animation-delay:-2.2s}
+@keyframes marbleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.option h3{min-height:38px;margin:0 0 8px;text-align:center;font-size:18px;color:#fffde9;text-shadow:1px 2px 1px #1b1009,0 0 5px #1b1009}
+.option p{color:#fffde9;font-size:15px;min-height:48px;line-height:1.55;text-align:center;font-weight:700;text-shadow:1px 2px 1px #1b1009,0 0 5px #1b1009}
+.option button{width:100%;margin-top:9px}
+.option select{width:100%;margin-top:6px}
+.notice{min-height:22px;margin:12px 0 0;color:#fff0ad;overflow-wrap:anywhere;text-align:center;position:relative}
+.hidden{display:none!important}
+details{margin-top:18px;color:#fffde9;line-height:1.65;text-shadow:1px 2px 1px #1b1009,0 0 5px #1b1009;position:relative}
+details summary{cursor:pointer;font-weight:700;font-size:15px}
+details p{font-weight:700}
+.waiting-room{position:relative;max-width:620px;margin:36px auto;text-align:center;padding:38px 24px 30px;border:6px solid transparent;border-radius:20px;background:linear-gradient(145deg,#7e4e33,#52301f 50%,#6a4029) padding-box,linear-gradient(145deg,#f3d58f,#a5793a 40%,#e8c277 60%,#7a5524) border-box;box-shadow:inset 0 0 50px rgba(0,0,0,.55),0 22px 0 -8px #2a170d,0 36px 40px rgba(0,0,0,.65);color:#fffde9}
+.waiting-room h2{color:#fffde9;font-size:26px;letter-spacing:6px;text-shadow:0 2px 0 #6e5025,0 6px 10px rgba(0,0,0,.7)}
+.waiting-seal{width:76px;height:76px;margin:0 auto 12px;display:grid;place-items:center;border:3px double #d1b66f;border-radius:50%;color:#fff4c8;background:radial-gradient(circle at 35% 30%,#4f8068,#264a3a);font-size:36px;font-weight:800;box-shadow:inset -5px -6px 10px rgba(0,0,0,.45),0 8px 14px rgba(0,0,0,.6);animation:marbleFloat 3s ease-in-out infinite}
+.waiting-copy{font-weight:700;text-shadow:1px 2px 1px #1b1009}
+.waiting-code-box{display:flex;flex-direction:column;gap:8px;align-items:center;margin:22px auto;padding:18px;border:2px solid #c8a96b;border-radius:12px;background:linear-gradient(180deg,#f3e7c0,#e2d199);color:#35281c;box-shadow:inset 0 3px 8px rgba(80,50,15,.4)}
+.waiting-room-code{font-size:42px;letter-spacing:.28em;padding-left:.28em;color:#2f503e;text-shadow:0 2px 0 #fff6d6}
+.waiting-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.waiting-status{min-height:24px;margin:20px 0 16px;font-weight:800}
+.audio-hint{position:sticky;top:0;z-index:10;text-align:center;background:#fff3c4;color:#7a5a10;border:1px solid #ecd58a;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.game-top{display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap}
+.game-top select{width:auto;min-width:0;padding:8px 10px}
+.game-bottom{display:flex;justify-content:center;gap:12px;margin-top:22px;flex-wrap:wrap}
+.scores{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:16px 0}
+.player{border-radius:6px;background:#f3efdf;border:1px solid #d0c7aa;padding:12px;min-width:0}
+.player-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-meta{font-size:13px;margin-top:5px}
+.round{text-align:center;font-size:14px;font-weight:800}
+.status{font-weight:800;text-align:center;margin:13px 0 8px;min-height:24px;font-size:18px}
+.timer{height:7px;border-radius:10px;background:#e7eee5;overflow:hidden;margin-bottom:15px}
+.timer>div{height:100%;width:0;background:#79a878;transition:width .1s linear}
+.board-scroll{overflow-x:auto;padding-bottom:4px}
+.board{min-width:620px;display:grid;grid-template-columns:94px 1fr 94px;gap:10px;border:5px double #8f7a45;border-radius:28px;padding:16px;background:linear-gradient(145deg,#a85d38,#7d3829 48%,#57271f);box-shadow:inset 0 0 0 3px #c6a66c,inset 0 3px 8px #f1d39a55,0 10px 18px #4a332829}
+.middle{display:grid;gap:12px}
+.pit-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pit,.store{position:relative;display:flex;justify-content:center;align-items:center;padding:0;border:3px solid #b8a170;background:#263a38;box-shadow:inset 0 6px 12px #102522cc,0 1px 0 #e1cf9a99;color:#fff}
+.pit{aspect-ratio:1;border-radius:50%;min-width:0}
+.pit.burnt{background:#332b28;border-color:#5b5147;font-size:clamp(14px,3vw,24px)}
+.store{border-radius:50%;min-height:160px}.store.mine{border-color:#d7c37f;box-shadow:inset 0 6px 12px #102522cc,0 0 0 3px #7c9b72}
+.pit.playable{outline:3px solid #e0cc8a;outline-offset:2px}
+.marbles{position:absolute;inset:10%;border-radius:50%;overflow:hidden}
+.marble{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fffdf0,#eadca5 28%,#b79a58 62%,#72592e 100%);box-shadow:0 2px 3px #090d0ca6,0 0 0 1px #f2e7bd55;transform:translate(-50%,-50%)}
+.count{position:absolute;bottom:3%;right:7%;z-index:2;background:#302017d9;border-radius:20px;padding:1px 5px;font-size:11px;line-height:1.4}
+.store .count{bottom:8%;right:20%}
+.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.result{text-align:center;margin-top:16px;padding:14px;border-radius:12px;line-height:1.6}
+@media(max-width:700px){.app{padding:12px 10px 24px}.grid{grid-template-columns:1fr}.option{min-height:0}.option p{min-height:0}.option:hover,.option:nth-child(1):hover,.option:nth-child(3):hover{transform:none}h1{letter-spacing:4px}.card{padding:15px}#lobby{padding:24px 14px 18px}.scores{gap:5px}.player{padding:9px}.board{min-width:570px;grid-template-columns:78px 1fr 78px;padding:12px;gap:7px}.pit-row{gap:5px}.store{min-height:140px}}
+@media(prefers-reduced-motion:reduce){.option::before,.waiting-seal{animation:none}.option,button{transition:none}}
+/* 燒洞開關與說明 */
+.burn-row{position:relative;display:flex;justify-content:center;align-items:center;gap:10px;margin:0 auto 10px;color:#fff7dc;font-weight:700;text-shadow:1px 2px 0 #352018}
+.switch{position:relative;display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:0;height:0;padding:0;margin:0;box-shadow:none;border:0}
+.slider{position:relative;width:46px;height:26px;border-radius:13px;background:#2b1a10;border:2px solid #9a7a45;box-shadow:inset 0 3px 6px rgba(0,0,0,.6);transition:background .2s}
+.slider::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d6,#c9a85f);box-shadow:0 2px 3px rgba(0,0,0,.5);transition:transform .2s}
+.switch input:checked+.slider{background:#b94a2b}
+.switch input:checked+.slider::after{transform:translateX(20px)}
+.switch input:focus-visible+.slider{outline:3px solid rgba(240,200,110,.7);outline-offset:2px}
+.help-btn{width:26px;height:26px;padding:0;border-radius:50%;font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 2px 0 #17281f,0 4px 6px rgba(0,0,0,.4)}
+.help-btn:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.burn-help{position:relative;max-width:420px;margin:0 auto 14px;padding:10px 14px;border:1px solid #c2a878;border-radius:10px;background:rgba(0,0,0,.28);color:#fffde9;font-size:14px;line-height:1.6;text-align:left}
+/* 對局畫面：3D 木質感 */
+body.in-game header{display:none}
+body.in-game .app{padding-top:14px}
+body.in-game{background-color:#3b1f10;background-image:radial-gradient(ellipse at 50% 0%,rgba(255,200,120,.30),transparent 60%),radial-gradient(ellipse at 50% 110%,rgba(0,0,0,.65),transparent 60%),repeating-linear-gradient(90deg,rgba(25,10,3,.30) 0,rgba(25,10,3,.30) 2px,transparent 2px,transparent 70px),repeating-linear-gradient(88deg,rgba(255,200,130,.05) 0,rgba(255,200,130,.05) 3px,transparent 3px,transparent 11px)}
+#game{position:relative;max-width:1000px;margin:18px auto 0;padding:22px 20px 20px;color:#fff2cf;border:6px solid transparent;border-radius:20px;background:linear-gradient(145deg,#7e4e33 0%,#52301f 50%,#6a4029 100%) padding-box,linear-gradient(145deg,#f3d58f,#a5793a 40%,#e8c277 60%,#7a5524) border-box;box-shadow:inset 0 2px 0 rgba(255,230,170,.35),inset 0 0 60px rgba(0,0,0,.55),0 2px 0 #e0bd72,0 22px 0 -8px #2a170d,0 36px 40px rgba(0,0,0,.65)}
+#game .status,#game .round,#game .player-name,#game .player-meta{color:#fff2cf;text-shadow:1px 2px 1px #1b1009}
+#game .player{background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,.38));border:2px solid #9a7a45;border-radius:12px;box-shadow:inset 0 3px 8px rgba(0,0,0,.55),0 1px 0 rgba(255,230,170,.35)}
+#game .player.active{border-color:#f0d27a;background:linear-gradient(180deg,rgba(90,140,100,.45),rgba(30,60,45,.6));box-shadow:inset 0 3px 8px rgba(0,0,0,.5),0 0 18px rgba(240,200,110,.45)}
+#game .timer{background:#1d0f07;border:1px solid #9a7a45;box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+#game .timer>div{background:linear-gradient(90deg,#e8c277,#b94a2b)}
+#game .board{box-shadow:inset 0 0 0 3px #c6a66c,inset 0 4px 12px rgba(0,0,0,.5),0 10px 0 -2px #1f1109,0 24px 30px rgba(0,0,0,.6)}
+#game .pit,#game .store{background:radial-gradient(circle at 50% 30%,#2f4a46,#15262a 75%)}
+#game .pit.burnt{background:#2a211d}
+#game .result{background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.5));border:2px solid #c2a878;color:#fff2cf;text-shadow:1px 2px 1px #1b1009;box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
+#game button.outline{color:#f6e2a8;border-color:#c2a878;background:rgba(0,0,0,.25)}
+#game button.danger{color:#ffc4b5;border-color:#d08a78;background:rgba(0,0,0,.25)}
+@media(max-width:700px){#game{padding:16px 10px 14px}}
+/* 設定面板（首頁與對局共用） */
+.settings-panel{position:relative;max-width:420px;margin:14px auto 0;padding:12px 16px;border:2px solid #c2a878;border-radius:12px;background:linear-gradient(180deg,#5b3521,#3e2315);box-shadow:inset 0 3px 8px rgba(0,0,0,.5),0 8px 16px rgba(0,0,0,.4)}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0;color:#fff2cf;font-weight:700;text-shadow:1px 2px 1px #1b1009}
+.set-row select{width:auto;min-width:150px}
+.set-row input[type=range]{width:150px}
+.set-row input:not([type=range]){width:150px;text-align:center;font-weight:800}
+.set-row strong{color:#f6e2a8;letter-spacing:1px}
+.greeting{position:relative;margin:0 auto 14px;text-align:center;font-size:18px;font-weight:800;color:#fff7dc;text-shadow:1px 2px 0 #352018}
+/* 登入視窗 */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);overflow-y:auto}
+.modal-card{width:100%;max-width:380px;padding:18px;border:2px solid #c2a878;border-radius:14px;background:linear-gradient(180deg,#5b3521,#3e2315);box-shadow:0 20px 40px rgba(0,0,0,.6);text-align:center;color:#fff2cf}
+.modal-card button{margin-top:10px}
+.modal-card>button.outline,.modal-card .auth-user button{margin-top:12px}
+.modal-card .set-row input{width:190px;text-align:left;font-weight:400}
+.modal-card #authGuest>button{width:100%}
+#altLogin button{width:100%}
+.switch-row{display:flex;justify-content:flex-end;margin-top:6px}
+.modal-card .link-btn{margin:0;padding:4px 2px;border:0;background:none;box-shadow:none;font-size:13px;color:#e8d6a8;text-decoration:underline;text-shadow:none;width:auto}
+.modal-card .link-btn:hover:not(:disabled),.modal-card .link-btn:active:not(:disabled){transform:none;box-shadow:none;background:none}
+.auth-note{margin:8px 0 0;font-size:13px;color:#fff0ad;text-shadow:1px 2px 0 #352018;min-height:18px;overflow-wrap:anywhere}
+.auth-or{margin:12px 0 0;font-size:13px;color:#e8d6a8}
+.auth-user{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;color:#fff7dc;text-shadow:1px 2px 0 #352018}
+.auth-user img{border-radius:50%;border:2px solid #d2ad6a;background:#2b1a10}
+.auth-email{width:100%;font-size:13px;color:#e8d6a8;overflow-wrap:anywhere}
+.auth-id{width:100%;font-size:16px;font-weight:800;color:#f6e2a8;letter-spacing:1px}
+/* 好友與聊天 */
+.social-card{max-width:560px;text-align:left;color:#fff2cf}
+.social-card>button.outline{display:block;margin:12px auto 0}
+.social-layout{display:flex;gap:12px;align-items:stretch;min-height:340px}
+.social-nav{display:flex;flex-direction:column;gap:6px;width:130px;flex:none;padding-right:10px;border-right:1px solid rgba(194,168,120,.45)}
+.social-nav .nav-item{width:100%;margin:0;padding:10px 8px;text-align:left;font-size:14px;color:#eadbb3;background:transparent;border:1px solid transparent;border-radius:8px;box-shadow:none;text-shadow:none}
+.social-nav .nav-item.active{background:linear-gradient(180deg,#fbf1d3,#ddcb9d);color:#4b4232;border-color:#a88a55}
+.social-main{flex:1;min-width:0}
+#chatBack{margin-top:8px}
+.add-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.add-row input{flex:1;text-align:left;font-weight:400}
+.add-row button{margin-top:0;white-space:nowrap}
+.list{max-height:240px;overflow-y:auto;margin-top:8px}
+.list-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid rgba(194,168,120,.35);overflow-wrap:anywhere}
+.list-row button{margin:0 0 0 6px;padding:6px 10px}
+.list-empty{text-align:center;color:#e8d6a8;font-size:14px;margin:12px 0}
+.chat-title{text-align:center;font-weight:800;margin:6px 0}
+.chat-log{height:240px;overflow-y:auto;padding:8px;border:1px solid #9a7a45;border-radius:8px;background:rgba(0,0,0,.28)}
+.msg{margin:4px 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.msg-who{color:#f6e2a8;font-weight:800;margin-right:6px}
+.msg.mine .msg-who{color:#a6cf84}
+.msg .add-mini{margin:0 0 0 6px;padding:0 6px;border:1px solid #c2a878;border-radius:6px;background:none;box-shadow:none;color:#fff;font-size:12px}
+@media(max-width:480px){.social-nav{width:92px}.social-nav .nav-item{font-size:12px;padding:8px 5px}}
+/* 浮動雲朵 */
+.cloud-btn{position:fixed;right:18px;bottom:18px;z-index:40;isolation:isolate;width:96px;height:56px;padding:0;border:0;border-radius:40px;background:linear-gradient(180deg,#fff,#d9e7f5);color:#34465a;font-size:14px;text-shadow:none;box-shadow:inset 0 -4px 8px rgba(90,130,170,.35),0 8px 18px rgba(0,0,0,.45);animation:cloudFloat 4s ease-in-out infinite}
+.cloud-btn::before,.cloud-btn::after{content:"";position:absolute;z-index:-1;border-radius:50%;background:#fff}
+.cloud-btn::before{width:44px;height:44px;left:12px;top:-20px}
+.cloud-btn::after{width:54px;height:54px;right:10px;top:-26px}
+.cloud-btn:hover:not(:disabled){transform:translateY(-3px);filter:none}
+.cloud-btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 -4px 8px rgba(90,130,170,.35),0 4px 10px rgba(0,0,0,.4)}
+.cloud-badge{position:absolute;top:-30px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#d9453b;color:#fff;font-size:12px;line-height:22px;text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+@keyframes cloudFloat{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.social-float{position:fixed;right:14px;bottom:96px;z-index:45;width:min(94vw,440px);max-height:calc(100vh - 120px);overflow-y:auto}
+.cloud-card{position:relative;isolation:isolate;padding:20px 18px 16px;border-radius:38px;background:linear-gradient(180deg,#fff,#e1ecf7);color:#34465a;box-shadow:inset 0 -6px 14px rgba(90,130,170,.3),0 14px 30px rgba(0,0,0,.5)}
+.cloud-card::before,.cloud-card::after{content:"";position:absolute;z-index:-1;border-radius:50%;background:#fff}
+.cloud-card::before{width:80px;height:80px;left:26px;top:-30px}
+.cloud-card::after{width:100px;height:100px;right:30px;top:-40px}
+.cloud-card .auth-note{color:#9a5b12;text-shadow:none}
+.cloud-card .social-nav{border-right-color:rgba(90,120,150,.35)}
+.cloud-card .social-nav .nav-item{color:#4a5d73}
+.cloud-card .social-nav .nav-item.active{background:linear-gradient(180deg,#d6e7f8,#a9c8e8);color:#1f3247;border-color:#8fb1d3}
+.cloud-card .list-row{border-bottom-color:rgba(90,120,150,.3)}
+.cloud-card .list-empty{color:#6b7f94}
+.cloud-card .chat-title{color:#34465a}
+.cloud-card .chat-log{background:rgba(255,255,255,.65);border-color:#b7cde3}
+.cloud-card .msg-who{color:#2f5f8f}
+.cloud-card .msg.mine .msg-who{color:#3f8a4f}
+.cloud-card .msg .add-mini{color:#34465a;border-color:#8fb1d3}
+.cloud-card button.outline{color:#4a5d73;border-color:#8fb1d3}
+@media(prefers-reduced-motion:reduce){.cloud-btn{animation:none}}
+@media(max-width:480px){.cloud-btn{right:10px;bottom:10px}.social-float{right:8px;bottom:88px}}
+</style>
+</head>
+<body>
+<main class="app">
+<div id="audioHint" class="audio-hint hidden" data-i18n="audioHint"></div>
+<header>
+  <div><h1>Congkak</h1><p class="subtitle" data-i18n="subtitle"></p></div>
+  <div class="toolbar">
+    <button id="loginButton" class="secondary"></button>
+    <button id="homeSettings" class="secondary" data-i18n="settings"></button>
+  </div>
+</header>
+
+<div id="settingsPanel" class="settings-panel hidden">
+  <div id="idRow" class="set-row hidden"><span data-i18n="playerId"></span><strong id="settingsId"></strong></div>
+  <label class="set-row"><span data-i18n="yourName"></span>
+    <input id="nameInput" maxlength="20" autocomplete="nickname">
+  </label>
+  <label class="set-row"><span data-i18n="language"></span>
+    <select id="language">
+      <option value="zh">繁體中文</option><option value="en">English</option>
+      <option value="ms">Bahasa Melayu</option><option value="id">Bahasa Indonesia</option>
+    </select>
+  </label>
+  <div class="set-row"><span data-i18n="sound"></span><button id="soundButton" class="secondary" type="button"></button></div>
+  <label class="set-row"><span data-i18n="volume"></span><input id="volume" type="range" min="0" max="100" value="65"></label>
+</div>
+
+<section id="lobby" class="card">
+  <p id="authGreeting" class="greeting hidden"></p>
+  <div class="burn-row">
+    <label class="switch">
+      <input type="checkbox" id="burnMode" autocomplete="off">
+      <span class="slider"></span>
+      <span data-i18n="burnMode"></span>
+    </label>
+    <button type="button" id="burnHelp" class="help-btn" aria-expanded="false" aria-controls="burnHelpText">?</button>
+  </div>
+  <p id="burnHelpText" class="burn-help hidden" data-i18n="burnHelpText"></p>
+  <div class="grid">
+    <div class="option"><h3 data-i18n="practice"></h3><p data-i18n="practiceDesc"></p>
+      <select id="difficulty" aria-label="Difficulty">
+        <option value="easy" data-i18n="diffEasy"></option>
+        <option value="medium" data-i18n="diffMedium" selected></option>
+        <option value="hard" data-i18n="diffHard"></option>
+        <option value="campaign" data-i18n="diffCampaign"></option>
+      </select>
+      <button id="practiceButton" data-i18n="startPractice"></button></div>
+    <div class="option"><h3 data-i18n="host"></h3><p data-i18n="hostDesc"></p><button id="hostButton" data-i18n="createRoom"></button></div>
+    <div class="option"><h3 data-i18n="join"></h3><p data-i18n="joinDesc"></p>
+      <input id="roomInput" inputmode="numeric" maxlength="5" placeholder="00000" aria-label="Room code">
+      <button id="joinButton" data-i18n="joinRoom"></button></div>
+  </div>
+  <p id="notice" class="notice" role="status"></p>
+  <details><summary data-i18n="rulesTitle"></summary><p data-i18n="rulesText"></p></details>
+</section>
+
+<section id="waitingRoom" class="card waiting-room hidden">
+  <div class="waiting-seal" aria-hidden="true">房</div>
+  <h2 data-i18n="waitingRoomTitle"></h2>
+  <p class="waiting-copy" data-i18n="waitingRoomDesc"></p>
+  <div class="waiting-code-box">
+    <span data-i18n="roomCode"></span>
+    <strong id="waitingRoomCode" class="waiting-room-code"></strong>
+  </div>
+  <div class="waiting-actions">
+    <button id="waitingCopyCode" class="secondary" data-i18n="copyCode"></button>
+    <button id="waitingCopyLink" class="secondary" data-i18n="copyLink"></button>
+  </div>
+  <p id="waitingNotice" class="waiting-status" role="status"></p>
+  <button id="waitingLeave" class="danger" data-i18n="leave"></button>
+</section>
+
+<section id="game" class="card hidden">
+  <div class="game-top">
+    <select id="speed" aria-label="Speed">
+      <option value="1.6" data-i18n="speedSlow"></option>
+      <option value="1" data-i18n="speedNormal"></option>
+      <option value="0.5" data-i18n="speedFast"></option>
+      <option value="0.2" data-i18n="speedUltra"></option>
+    </select>
+    <button id="settingsButton" class="outline" data-i18n="settings"></button>
+  </div>
+  <div class="scores">
+    <div id="selfCard" class="player"><div id="selfName" class="player-name"></div><div id="selfMeta" class="player-meta"></div></div>
+    <div id="roundLabel" class="round"></div>
+    <div id="otherCard" class="player"><div id="otherName" class="player-name"></div><div id="otherMeta" class="player-meta"></div></div>
+  </div>
+  <div id="status" class="status" aria-live="polite"></div>
+  <div class="timer"><div id="timerFill"></div></div>
+  <div class="board-scroll"><div class="board">
+    <div id="rightStore" class="store"></div>
+    <div class="middle"><div id="topRow" class="pit-row"></div><div id="bottomRow" class="pit-row"></div></div>
+    <div id="leftStore" class="store mine"></div>
+  </div></div>
+  <div id="result" class="result hidden"></div>
+  <div class="actions">
+    <button id="rollButton" class="hidden" data-i18n="roll"></button>
+    <button id="firstButton" class="hidden" data-i18n="first"></button>
+    <button id="secondButton" class="secondary hidden" data-i18n="second"></button>
+    <button id="nextButton" class="hidden" data-i18n="nextRound"></button>
+    <button id="newButton" class="hidden" data-i18n="newMatch"></button>
+  </div>
+  <div class="game-bottom">
+    <button id="addFriendBtn" class="outline hidden"></button>
+    <button id="resignButton" class="danger" data-i18n="resign"></button>
+    <button id="leaveButton" class="outline" data-i18n="leave"></button>
+  </div>
+</section>
+
+<div id="loginModal" class="modal hidden">
+  <div class="modal-card">
+    <div id="authGuest">
+      <label id="rowNick" class="set-row hidden"><span data-i18n="nickname"></span><input id="regName" maxlength="20" autocomplete="nickname"></label>
+      <label class="set-row"><span data-i18n="email"></span><input id="authEmail" type="email" autocomplete="email"></label>
+      <label class="set-row"><span data-i18n="password"></span><input id="authPass" type="password" autocomplete="current-password"></label>
+      <button id="authSubmit" type="button"></button>
+      <button id="forgotBtn" type="button" class="outline" data-i18n="forgot"></button>
+      <p id="authMsg" class="auth-note"></p>
+      <div id="altLogin" class="hidden">
+        <p class="auth-or" data-i18n="orText"></p>
+        <button id="googleLogin" type="button" class="secondary" data-i18n="googleLogin"></button>
+        <button id="guestLogin" type="button" class="secondary" data-i18n="guestLogin"></button>
+        <button id="sendLink" type="button" class="outline" data-i18n="sendLink"></button>
+      </div>
+      <p id="authNote" class="auth-note"></p>
+      <div class="switch-row"><button id="switchMode" type="button" class="link-btn"></button></div>
+    </div>
+    <div id="authUser" class="auth-user hidden">
+      <img id="authAvatar" class="hidden" alt="" width="36" height="36" referrerpolicy="no-referrer">
+      <strong id="authName"></strong>
+      <span id="authId" class="auth-id"></span>
+      <span id="authEmailShow" class="auth-email"></span>
+      <button id="logoutButton" type="button" class="outline" data-i18n="logout"></button>
+    </div>
+    <button id="loginClose" type="button" class="outline" data-i18n="close"></button>
+  </div>
+</div>
+
+<div id="socialModal" class="social-float hidden">
+  <div class="social-card cloud-card">
+    <div class="social-layout">
+      <nav class="social-nav">
+        <button id="tabFriends" type="button" class="nav-item active"></button>
+        <button id="tabLobby" type="button" class="nav-item"></button>
+        <button id="tabReq" type="button" class="nav-item"></button>
+      </nav>
+      <div class="social-main">
+        <p id="socialNote" class="auth-note"></p>
+        <div id="socialBody">
+          <div id="paneFriends">
+            <div class="add-row">
+              <input id="addId" inputmode="numeric" maxlength="9">
+              <button id="addBtn" type="button" data-i18n="addBtn"></button>
+            </div>
+            <p id="addMsg" class="auth-note"></p>
+            <div id="friendList" class="list"></div>
+          </div>
+          <div id="paneChat" class="hidden">
+            <div id="chatTitle" class="chat-title"></div>
+            <div id="chatLog" class="chat-log"></div>
+            <div class="add-row">
+              <input id="chatInput" maxlength="200">
+              <button id="chatSend" type="button" data-i18n="sendMsg"></button>
+            </div>
+            <button id="chatBack" type="button" class="outline hidden" data-i18n="chatBack"></button>
+          </div>
+          <div id="paneReq" class="hidden"><div id="reqList" class="list"></div></div>
+        </div>
+      </div>
+    </div>
+    <button id="socialClose" type="button" class="outline" data-i18n="close"></button>
+  </div>
+</div>
+
+<button id="socialButton" type="button" class="cloud-btn" aria-label="Friends">
+  <span id="cloudLabel"></span>
+  <span id="cloudBadge" class="cloud-badge hidden"></span>
+</button>
+</main>
+
+<script>
+(() => {
+"use strict";
+const T = {
+  zh: {
+    audioHint:"🔈 點一下畫面任意處，啟用遊戲聲音", subtitle:"傳統播棋遊戲", volume:"音量",
+    soundOn:"🔊 開", soundOff:"🔇 關", yourName:"玩家名稱", defaultName:"玩家", computer:"電腦",
+    settings:"⚙ 設定", language:"語言", sound:"音效", greeting:"{name}，您好",
+    login:"👤 登入", logout:"登出", close:"關閉", googleLogin:"使用 Google 登入", orText:"或",
+    tabLogin:"登入", tabRegister:"註冊", backLogin:"返回登入", nickname:"暱稱", email:"Email", password:"密碼（6 字以上）",
+    guestLogin:"以訪客身分進入", guest:"訪客", forgot:"忘記密碼", resetSent:"重設密碼的信已寄出，請查看信箱。",
+    playerId:"玩家 ID", authWeak:"密碼至少 6 個字",
+    sendLink:"寄送 Email 登入連結", linkSent:"已寄出！請到信箱點擊連結完成登入（也請查看垃圾信件）。",
+    authBadEmail:"Email 格式不正確", authFail:"失敗：{error}", authNoConfig:"尚未設定 Firebase，登入暫時無法使用。",
+    enterEmailPrompt:"請輸入你收到登入連結的 Email：",
+    friends:"好友", lobbyChat:"聊天室", requests:"邀請", addPh:"輸入對方的玩家 ID", addBtn:"加好友", noFriends:"還沒有好友", noReq:"沒有待處理的邀請", accept:"接受", decline:"拒絕", chatPh:"輸入訊息⋯", sendMsg:"送出", chatBack:"返回好友", needLogin:"請先用帳號登入（訪客不能使用好友與聊天）。", reqSent:"已送出好友邀請", alreadyFriend:"你們已經是好友", notFound:"找不到這個玩家 ID", selfAdd:"不能加自己", addInGame:"➕ 加對方好友", reqFail:"失敗：{error}", wantsFriend:"想加你為好友",
+    speedSlow:"🐢 慢", speedNormal:"▶ 正常", speedFast:"⚡ 快", speedUltra:"🚀 超快",
+    practice:"電腦練習", practiceDesc:"與電腦對戰，直到一方無法填洞。", startPractice:"開始",
+    host:"建立連線", hostDesc:"建立房間，邀請另一位玩家加入。", createRoom:"建立房間",
+    join:"加入連線", joinDesc:"輸入朋友提供的五位房號。", joinRoom:"加入房間",
+    roomCode:"房號", copyCode:"複製房號", copyLink:"複製邀請連結",
+    waitingRoomTitle:"等待對手", waitingRoomDesc:"把房號或邀請連結傳給朋友，對方加入後會自動開始。",
+    burnMode:"隨機燒洞", burnHelpText:"關閉：正常模式，不會燒洞，每個洞都有彈珠。大洞有 49 顆以上時每洞 7 顆，不足時把全部彈珠平均分到 7 個洞。開啟：第 1 輪是正常局，從第 2 輪起每輪雙方都會隨機燒毀洞（🔥），位置每次不同。燒毀洞裡的彈珠不會消失，會留在大洞。每方至少保留 1 個可用洞。連線對戰以房主的設定為準。",
+    diffEasy:"簡單", diffMedium:"中等", diffHard:"困難", diffCampaign:"挑戰模式",
+    stage:"電腦等級 {n}", campaignFail:"電腦贏了！再玩會從等級 1 重新開始。", campaignNext:"你贏了！再玩一局，電腦會升到等級 {n}。",
+    rulesTitle:"遊戲規則",
+    rulesText:"每方七洞、每洞七顆，各有一個大洞（你的在右邊）。開局雙方各擲一次骰子，點數大者選擇先手或後手，同點重擲。取出己方一洞的全部彈珠，逐洞投一顆：你的下排由左往右，經過右邊自己的大洞投入一顆，再進入對手的上排由右往左，跳過對方大洞。最後一顆落在有彈珠的洞：取出該洞全部彈珠繼續。落在自己的大洞：再走一次。落在自己的空洞：對面有彈珠就把這顆與對面全部彈珠存入大洞，之後換對方；對面沒有彈珠就直接換對方。落在對手的空洞：換對方。輪到的一方己方無彈珠時本輪結束，剩餘彈珠歸各自大洞。下一輪前大洞彈珠填回小洞：有 49 顆以上每洞七顆，不足時平均分到七個洞，每個洞都有彈珠。開啟隨機燒洞時，第 2 輪起每輪都會隨機燒毀洞（Terbakar，🔥），雙方都跳過，位置每次不同，洞裡的彈珠不會消失。一方大洞不到七顆、無法填任何洞即落敗，也可隨時認輸。之後每輪交換先手。真人對戰每回合限時五秒，逾時自動選評分最低的一步。",
+    leave:"離開", resign:"認輸", confirmResign:"確定要認輸嗎？",
+    round:"第 {n} 輪", store:"大洞", pit:"洞",
+    yourTurn:"輪到你", theirTurn:"輪到 {name}", moving:"",
+    roll:"🎲 擲骰子", rollNow:"請擲骰子", rolledWait:"等待對手⋯", diceTie:"同點，重擲",
+    chooseNow:"請選先手或後手", waitChoose:"{name} 選擇中",
+    first:"我要先手", second:"我要後手",
+    waitingNext:"等待房主", waitingHost:"等待房主", nextRound:"開始下一輪", newMatch:"再玩一局",
+    roundScore:"{a} {x}（{p} 洞）vs {b} {y}（{q} 洞）",
+    matchWin:"{name} 獲勝！", matchDraw:"平手！",
+    resigned:"{name} 認輸", lostAll:"{name} 無法填洞",
+    connecting:"連線中⋯", waiting:"等待對手加入⋯",
+    invalidRoom:"請輸入五位數房號。", noPeer:"無法載入連線元件，請檢查網路。",
+    connectionError:"連線失敗：{error}", disconnected:"連線已中斷。",
+    copied:"已複製！", copyFailed:"無法自動複製，請手動複製：{text}",
+    roomTaken:"此房號剛好被使用，請再試一次。"
+  },
+  en: {
+    audioHint:"🔈 Tap anywhere to enable game sound", subtitle:"Traditional sowing game", volume:"Volume",
+    soundOn:"🔊 On", soundOff:"🔇 Off", yourName:"Player name", defaultName:"Player", computer:"Computer",
+    settings:"⚙ Settings", language:"Language", sound:"Sound", greeting:"Hello, {name}",
+    login:"👤 Sign in", logout:"Sign out", close:"Close", googleLogin:"Sign in with Google", orText:"or",
+    tabLogin:"Sign in", tabRegister:"Register", backLogin:"Back to sign in", nickname:"Nickname", email:"Email", password:"Password (6+ chars)",
+    guestLogin:"Continue as guest", guest:"Guest", forgot:"Forgot password", resetSent:"Password reset email sent. Check your inbox.",
+    playerId:"Player ID", authWeak:"Password needs 6+ characters",
+    sendLink:"Send email sign-in link", linkSent:"Sent! Open the link in your inbox to sign in (check spam too).",
+    authBadEmail:"Invalid email", authFail:"Failed: {error}", authNoConfig:"Firebase is not configured yet, so sign-in is unavailable.",
+    enterEmailPrompt:"Enter the email that received the sign-in link:",
+    friends:"Friends", lobbyChat:"Chat room", requests:"Requests", addPh:"Enter player ID", addBtn:"Add friend", noFriends:"No friends yet", noReq:"No pending requests", accept:"Accept", decline:"Decline", chatPh:"Type a message…", sendMsg:"Send", chatBack:"Back to friends", needLogin:"Please sign in with an account (guests cannot use friends or chat).", reqSent:"Friend request sent", alreadyFriend:"You are already friends", notFound:"Player ID not found", selfAdd:"You cannot add yourself", addInGame:"➕ Add opponent", reqFail:"Failed: {error}", wantsFriend:"wants to be your friend",
+    speedSlow:"🐢 Slow", speedNormal:"▶ Normal", speedFast:"⚡ Fast", speedUltra:"🚀 Ultra fast",
+    practice:"Practice", practiceDesc:"Play the computer until one side cannot fill a pit.", startPractice:"Start",
+    host:"Host online", hostDesc:"Create a room and invite another player.", createRoom:"Create room",
+    join:"Join online", joinDesc:"Enter your friend's five-digit room code.", joinRoom:"Join room",
+    roomCode:"Room", copyCode:"Copy code", copyLink:"Copy invite link",
+    waitingRoomTitle:"Waiting for opponent", waitingRoomDesc:"Send the room code or invite link to a friend. The game starts when they join.",
+    burnMode:"Random burnt pits", burnHelpText:"Off: normal mode. No pit is burnt and every pit has marbles. With 49+ marbles in the store each pit gets 7; otherwise all store marbles are spread evenly over the 7 pits. On: round 1 is normal, and from round 2 every round burns random pits (🔥) for both sides, in different places each time. Marbles in burnt pits are not lost; they stay in the store. Each side keeps at least 1 usable pit. In online games the host's setting applies.",
+    diffEasy:"Easy", diffMedium:"Medium", diffHard:"Hard", diffCampaign:"Challenge",
+    stage:"Computer level {n}", campaignFail:"The computer wins! Playing again restarts at level 1.", campaignNext:"You win! The computer will rise to level {n} next game.",
+    rulesTitle:"Rules",
+    rulesText:"Each side has seven pits with seven marbles each and a big pit (store); yours is on the right. Both players roll a die; the higher roll chooses to go first or second (ties are rerolled). Pick up all marbles from one of your pits and sow one per pit: your bottom row left to right, one into your own store on the right, then the opponent's top row right to left; the opponent's store is skipped. Last marble in an occupied pit: pick that pit up and continue. In your own store: another turn. In your own empty pit: if the pit opposite has marbles, your marble and everything opposite go to your store and the turn passes; if it is empty, the turn simply passes. In an opponent's empty pit: the turn passes. A round ends when the player to move has no marbles on their side; remaining marbles go to their own stores. Before the next round, store marbles are refilled into the pits: seven each if the store has 49 or more, otherwise spread evenly over all seven pits so every pit has marbles. With random burnt pits on, from round 2 every round burns random pits (Terbakar, 🔥) that both players skip, in different places each time; marbles are not lost. A player whose store has fewer than seven marbles cannot fill any pit and loses, and you may resign at any time. The starting player alternates each round. Online turns have a five-second limit; on timeout the lowest-rated move is chosen.",
+    leave:"Leave", resign:"Resign", confirmResign:"Are you sure you want to resign?",
+    round:"Round {n}", store:"Store", pit:"Pit",
+    yourTurn:"Your turn", theirTurn:"{name}'s turn", moving:"",
+    roll:"🎲 Roll the die", rollNow:"Roll the die", rolledWait:"Waiting…", diceTie:"Tie, rolling again",
+    chooseNow:"Choose first or second", waitChoose:"{name} is choosing",
+    first:"Go first", second:"Go second",
+    waitingNext:"Waiting for host", waitingHost:"Waiting for host", nextRound:"Next round", newMatch:"Play again",
+    roundScore:"{a} {x} ({p}) vs {b} {y} ({q})",
+    matchWin:"{name} wins!", matchDraw:"Draw!",
+    resigned:"{name} resigned", lostAll:"{name} cannot fill any pit",
+    connecting:"Connecting…", waiting:"Waiting for an opponent…",
+    invalidRoom:"Enter a five-digit room code.", noPeer:"The connection library could not load. Check your internet connection.",
+    connectionError:"Connection failed: {error}", disconnected:"Connection lost.",
+    copied:"Copied!", copyFailed:"Could not copy automatically. Please copy: {text}",
+    roomTaken:"This room code is already in use. Please try again."
+  },
+  ms: {
+    audioHint:"🔈 Ketik di mana-mana untuk mengaktifkan bunyi", subtitle:"Permainan congkak tradisional", volume:"Kelantangan",
+    soundOn:"🔊 Hidup", soundOff:"🔇 Mati", yourName:"Nama pemain", defaultName:"Pemain", computer:"Komputer",
+    settings:"⚙ Tetapan", language:"Bahasa", sound:"Bunyi", greeting:"Helo, {name}",
+    login:"👤 Log masuk", logout:"Log keluar", close:"Tutup", googleLogin:"Log masuk dengan Google", orText:"atau",
+    tabLogin:"Log masuk", tabRegister:"Daftar", backLogin:"Kembali ke log masuk", nickname:"Nama panggilan", email:"Emel", password:"Kata laluan (6+ aksara)",
+    guestLogin:"Teruskan sebagai tetamu", guest:"Tetamu", forgot:"Lupa kata laluan", resetSent:"Emel tetapan semula dihantar. Semak peti masuk.",
+    playerId:"ID pemain", authWeak:"Kata laluan perlu 6+ aksara",
+    sendLink:"Hantar pautan log masuk emel", linkSent:"Dihantar! Buka pautan dalam peti masuk untuk log masuk (semak spam juga).",
+    authBadEmail:"Emel tidak sah", authFail:"Gagal: {error}", authNoConfig:"Firebase belum ditetapkan, log masuk tidak tersedia.",
+    enterEmailPrompt:"Masukkan emel yang menerima pautan log masuk:",
+    friends:"Rakan", lobbyChat:"Bilik sembang", requests:"Jemputan", addPh:"Masukkan ID pemain", addBtn:"Tambah rakan", noFriends:"Belum ada rakan", noReq:"Tiada jemputan", accept:"Terima", decline:"Tolak", chatPh:"Taip mesej…", sendMsg:"Hantar", chatBack:"Kembali", needLogin:"Sila log masuk dengan akaun (tetamu tidak boleh guna rakan atau sembang).", reqSent:"Jemputan rakan dihantar", alreadyFriend:"Anda sudah berkawan", notFound:"ID pemain tidak ditemui", selfAdd:"Tidak boleh tambah diri sendiri", addInGame:"➕ Tambah lawan", reqFail:"Gagal: {error}", wantsFriend:"mahu berkawan dengan anda",
+    speedSlow:"🐢 Perlahan", speedNormal:"▶ Biasa", speedFast:"⚡ Pantas", speedUltra:"🚀 Super pantas",
+    practice:"Latihan", practiceDesc:"Main menentang komputer sehingga satu pihak tidak dapat mengisi lubang.", startPractice:"Mula",
+    host:"Buka bilik", hostDesc:"Buat bilik dan jemput seorang pemain.", createRoom:"Buat bilik",
+    join:"Sertai", joinDesc:"Masukkan kod bilik lima digit rakan anda.", joinRoom:"Sertai bilik",
+    roomCode:"Kod bilik", copyCode:"Salin kod", copyLink:"Salin pautan",
+    waitingRoomTitle:"Menunggu lawan", waitingRoomDesc:"Hantar kod bilik atau pautan jemputan kepada rakan. Permainan bermula apabila mereka sertai.",
+    burnMode:"Lubang terbakar rawak", burnHelpText:"Mati: mod biasa. Tiada lubang terbakar dan setiap lubang ada guli. Jika rumah ada 49+ guli, setiap lubang dapat 7; jika tidak, semua guli diagihkan sama rata ke 7 lubang. Hidup: pusingan 1 biasa, dan dari pusingan 2 setiap pusingan lubang terbakar secara rawak (🔥) untuk kedua-dua pihak, di tempat berbeza setiap kali. Guli dalam lubang terbakar tidak hilang dan kekal di rumah. Setiap pihak sekurang-kurangnya ada 1 lubang boleh guna. Dalam talian, tetapan hos digunakan.",
+    diffEasy:"Mudah", diffMedium:"Sederhana", diffHard:"Sukar", diffCampaign:"Cabaran",
+    stage:"Tahap komputer {n}", campaignFail:"Komputer menang! Main lagi bermula dari tahap 1.", campaignNext:"Anda menang! Komputer naik ke tahap {n} pada permainan seterusnya.",
+    rulesTitle:"Peraturan",
+    rulesText:"Setiap pihak ada tujuh lubang dengan tujuh guli setiap satu dan satu lubang besar (rumah); rumah anda di sebelah kanan. Kedua-dua pemain membaling dadu; yang lebih tinggi memilih untuk bermula dahulu atau kemudian (seri: baling semula). Ambil semua guli dari satu lubang sendiri dan tabur satu setiap lubang: baris bawah kiri ke kanan, satu di rumah anda di kanan, kemudian baris atas lawan kanan ke kiri; rumah lawan dilangkau. Guli terakhir di lubang berisi: ambil semua guli lubang itu dan sambung. Di rumah sendiri: main lagi. Di lubang kosong sendiri: jika lubang bertentangan ada guli, guli anda dan semua guli di hadapan masuk ke rumah, kemudian giliran lawan; jika kosong, giliran lawan. Di lubang kosong lawan: giliran lawan. Pusingan tamat apabila pemain yang mendapat giliran tiada guli di sisinya; baki guli masuk ke rumah masing-masing. Sebelum pusingan seterusnya, guli di rumah diisi semula ke lubang: tujuh setiap satu jika ada 49 atau lebih, jika tidak diagihkan sama rata ke tujuh lubang supaya setiap lubang ada guli. Apabila lubang terbakar rawak dihidupkan, dari pusingan 2 setiap pusingan lubang terbakar secara rawak (Terbakar, 🔥) dan dilangkau oleh kedua-dua pemain; guli tidak hilang. Pemain yang rumahnya kurang daripada tujuh guli tidak dapat mengisi sebarang lubang dan kalah, atau boleh menyerah. Pemain pertama bertukar setiap pusingan. Dalam talian, had giliran lima saat.",
+    leave:"Keluar", resign:"Menyerah", confirmResign:"Pasti mahu menyerah?",
+    round:"Pusingan {n}", store:"Rumah", pit:"Lubang",
+    yourTurn:"Giliran anda", theirTurn:"Giliran {name}", moving:"",
+    roll:"🎲 Baling dadu", rollNow:"Baling dadu", rolledWait:"Menunggu…", diceTie:"Seri, baling semula",
+    chooseNow:"Pilih dahulu atau kemudian", waitChoose:"{name} sedang memilih",
+    first:"Mula dahulu", second:"Mula kemudian",
+    waitingNext:"Menunggu hos", waitingHost:"Menunggu hos", nextRound:"Pusingan seterusnya", newMatch:"Main lagi",
+    roundScore:"{a} {x} ({p}) vs {b} {y} ({q})",
+    matchWin:"{name} menang!", matchDraw:"Seri!",
+    resigned:"{name} menyerah", lostAll:"{name} tidak dapat mengisi lubang",
+    connecting:"Menyambung…", waiting:"Menunggu lawan…",
+    invalidRoom:"Masukkan kod bilik lima digit.", noPeer:"Komponen sambungan gagal dimuatkan. Semak internet anda.",
+    connectionError:"Sambungan gagal: {error}", disconnected:"Sambungan terputus.",
+    copied:"Disalin!", copyFailed:"Tidak dapat menyalin secara automatik. Sila salin: {text}",
+    roomTaken:"Kod bilik ini sedang digunakan. Cuba lagi."
+  },
+  id: {
+    audioHint:"🔈 Ketuk di mana saja untuk mengaktifkan suara", subtitle:"Permainan congkak tradisional", volume:"Volume",
+    soundOn:"🔊 Aktif", soundOff:"🔇 Mati", yourName:"Nama pemain", defaultName:"Pemain", computer:"Komputer",
+    settings:"⚙ Pengaturan", language:"Bahasa", sound:"Suara", greeting:"Halo, {name}",
+    login:"👤 Masuk", logout:"Keluar", close:"Tutup", googleLogin:"Masuk dengan Google", orText:"atau",
+    tabLogin:"Masuk", tabRegister:"Daftar", backLogin:"Kembali ke masuk", nickname:"Nama panggilan", email:"Email", password:"Kata sandi (6+ karakter)",
+    guestLogin:"Lanjut sebagai tamu", guest:"Tamu", forgot:"Lupa kata sandi", resetSent:"Email reset kata sandi terkirim. Cek kotak masuk.",
+    playerId:"ID pemain", authWeak:"Kata sandi minimal 6 karakter",
+    sendLink:"Kirim tautan masuk email", linkSent:"Terkirim! Buka tautan di kotak masuk untuk masuk (cek spam juga).",
+    authBadEmail:"Email tidak valid", authFail:"Gagal: {error}", authNoConfig:"Firebase belum diatur, masuk belum tersedia.",
+    enterEmailPrompt:"Masukkan email yang menerima tautan masuk:",
+    friends:"Teman", lobbyChat:"Ruang obrolan", requests:"Undangan", addPh:"Masukkan ID pemain", addBtn:"Tambah teman", noFriends:"Belum ada teman", noReq:"Tidak ada undangan", accept:"Terima", decline:"Tolak", chatPh:"Ketik pesan…", sendMsg:"Kirim", chatBack:"Kembali", needLogin:"Silakan masuk dengan akun (tamu tidak bisa memakai teman atau obrolan).", reqSent:"Undangan teman terkirim", alreadyFriend:"Kalian sudah berteman", notFound:"ID pemain tidak ditemukan", selfAdd:"Tidak bisa menambah diri sendiri", addInGame:"➕ Tambah lawan", reqFail:"Gagal: {error}", wantsFriend:"ingin berteman dengan Anda",
+    speedSlow:"🐢 Lambat", speedNormal:"▶ Normal", speedFast:"⚡ Cepat", speedUltra:"🚀 Super cepat",
+    practice:"Latihan", practiceDesc:"Main melawan komputer sampai salah satu pihak tidak bisa mengisi lubang.", startPractice:"Mulai",
+    host:"Buat ruang", hostDesc:"Buat ruang dan undang pemain lain.", createRoom:"Buat ruang",
+    join:"Gabung", joinDesc:"Masukkan kode ruang lima digit dari teman.", joinRoom:"Gabung ruang",
+    roomCode:"Kode ruang", copyCode:"Salin kode", copyLink:"Salin tautan",
+    waitingRoomTitle:"Menunggu lawan", waitingRoomDesc:"Kirim kode ruang atau tautan undangan ke teman. Permainan dimulai saat mereka bergabung.",
+    burnMode:"Lubang terbakar acak", burnHelpText:"Mati: mode normal. Tidak ada lubang yang terbakar dan setiap lubang berisi biji. Jika lumbung punya 49+ biji, tiap lubang diisi 7; jika kurang, semua biji dibagi rata ke 7 lubang. Hidup: ronde 1 normal, dan mulai ronde 2 setiap ronde lubang terbakar secara acak (🔥) untuk kedua pihak, di posisi berbeda tiap kali. Biji di lubang terbakar tidak hilang dan tetap di lumbung. Setiap pihak minimal punya 1 lubang yang bisa dipakai. Pada permainan daring, pengaturan host yang berlaku.",
+    diffEasy:"Mudah", diffMedium:"Sedang", diffHard:"Sulit", diffCampaign:"Tantangan",
+    stage:"Level komputer {n}", campaignFail:"Komputer menang! Main lagi mulai dari level 1.", campaignNext:"Anda menang! Komputer naik ke level {n} di permainan berikutnya.",
+    rulesTitle:"Aturan",
+    rulesText:"Setiap pihak punya tujuh lubang berisi tujuh biji dan satu lubang besar (lumbung); lumbung Anda di kanan. Kedua pemain melempar dadu; yang lebih tinggi memilih main lebih dulu atau kemudian (seri: lempar ulang). Ambil semua biji dari satu lubang sendiri dan sebarkan satu per lubang: baris bawah kiri ke kanan, satu di lumbung Anda di kanan, lalu baris atas lawan kanan ke kiri; lumbung lawan dilewati. Biji terakhir di lubang berisi: ambil semua biji lubang itu dan lanjutkan. Di lumbung sendiri: main lagi. Di lubang kosong sendiri: jika lubang seberang berisi, biji Anda dan semua biji di seberang masuk ke lumbung, lalu giliran lawan; jika kosong, giliran lawan. Di lubang kosong lawan: giliran lawan. Ronde berakhir ketika pemain yang mendapat giliran tidak punya biji di sisinya; sisa biji masuk ke lumbung masing-masing. Sebelum ronde berikutnya, biji di lumbung diisi kembali ke lubang: tujuh per lubang jika ada 49 atau lebih, jika kurang dibagi rata ke tujuh lubang sehingga setiap lubang berisi biji. Saat lubang terbakar acak aktif, mulai ronde 2 setiap ronde lubang terbakar secara acak (Terbakar, 🔥) dan dilewati kedua pemain; biji tidak hilang. Pemain yang lumbungnya kurang dari tujuh biji tidak bisa mengisi lubang apa pun dan kalah, atau bisa menyerah. Pemain pertama bergantian tiap ronde. Daring: batas giliran lima detik.",
+    leave:"Keluar", resign:"Menyerah", confirmResign:"Yakin ingin menyerah?",
+    round:"Ronde {n}", store:"Lumbung", pit:"Lubang",
+    yourTurn:"Giliran Anda", theirTurn:"Giliran {name}", moving:"",
+    roll:"🎲 Lempar dadu", rollNow:"Lempar dadu", rolledWait:"Menunggu…", diceTie:"Seri, lempar ulang",
+    chooseNow:"Pilih dulu atau belakangan", waitChoose:"{name} sedang memilih",
+    first:"Main dulu", second:"Main belakangan",
+    waitingNext:"Menunggu host", waitingHost:"Menunggu host", nextRound:"Ronde berikutnya", newMatch:"Main lagi",
+    roundScore:"{a} {x} ({p}) vs {b} {y} ({q})",
+    matchWin:"{name} menang!", matchDraw:"Seri!",
+    resigned:"{name} menyerah", lostAll:"{name} tidak bisa mengisi lubang",
+    connecting:"Menghubungkan…", waiting:"Menunggu lawan…",
+    invalidRoom:"Masukkan kode ruang lima digit.", noPeer:"Komponen koneksi gagal dimuat. Periksa internet Anda.",
+    connectionError:"Koneksi gagal: {error}", disconnected:"Koneksi terputus.",
+    copied:"Disalin!", copyFailed:"Tidak dapat menyalin otomatis. Silakan salin: {text}",
+    roomTaken:"Kode ruang sedang digunakan. Coba lagi."
+  }
+};
+
+// Add your own TURN server here if some networks cannot connect.
+const PEER_OPTIONS = { config: { iceServers: [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:global.stun.twilio.com:3478" }
+] } };
+
+// 填入 Firebase 專案的 firebaseConfig（Firebase Console → 專案設定 → 網頁應用程式）
+const FIREBASE_CONFIG = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  appId: "YOUR_APP_ID"
+};
+
+const $ = id => document.getElementById(id);
+const safeGet = (k, f) => { try { return localStorage.getItem(k) ?? f; } catch { return f; } };
+const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let lang = safeGet("congkak_lang", "zh"); if (!T[lang]) lang = "zh";
+let soundEnabled = safeGet("congkak_sound", "on") !== "off";
+let volume = Math.max(0, Math.min(100, Number(safeGet("congkak_volume", "65")) || 0));
+let speed = Number(safeGet("congkak_speed", "1")) || 1;
+if (![1.6, 1, 0.5, 0.2].includes(speed)) speed = 1;
+const sp = ms => ms * speed;
+let audio = null, noiseBuffer = null, welcomed = false;
+let mode = null, role = null, peer = null, conn = null, room = "", state = null;
+let aiLevel = 4, campaign = false, campaignStage = 1;
+let epoch = 0, aiTimer = null, lastRemoteSeq = -1, noticeKey = "", noticeArgs = {}, noticeTimer = null;
+let user = null, fbAuth = null, fbDb = null, authMsgKey = "", authMsgArgs = {}, authTab = "login";
+let friends = [], reqs = [], socialUnsubs = [], chatUnsub = null, chatTarget = null, oppProfile = null, friendBtnTimer = null;
+const PFX = "congkak-room-v7-";
+
+function t(key, args = {}) {
+  const str = T[lang][key] ?? T.en[key] ?? key;
+  return str.replace(/\{(\w+)\}/g, (_, k) => String(args[k] ?? ""));
+}
+function setNotice(key = "", args = {}) {
+  noticeKey = key; noticeArgs = args;
+  const text = key ? t(key, args) : "";
+  $("notice").textContent = text;
+  if (!$("waitingRoom").classList.contains("hidden")) {
+    $("waitingNotice").textContent = text;
+    clearTimeout(noticeTimer);
+    if (key === "copied" || key === "copyFailed") {
+      noticeTimer = setTimeout(() => { if (!$("waitingRoom").classList.contains("hidden")) setNotice("waiting"); }, 2000);
+    }
+  }
+}
+
+// ---------- Account (Firebase) ----------
+const fbConfigured = () => !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
+function authMsg(key = "", args = {}) {
+  authMsgKey = key; authMsgArgs = args;
+  $("authMsg").textContent = key ? t(key, args) : "";
+}
+function setTab(tab) {
+  authTab = tab;
+  const reg = tab === "register";
+  $("rowNick").classList.toggle("hidden", !reg);
+  $("altLogin").classList.toggle("hidden", !reg);
+  $("forgotBtn").classList.toggle("hidden", reg);
+  $("authPass").autocomplete = reg ? "new-password" : "current-password";
+  authMsg(""); renderAuth();
+}
+function renderAuth() {
+  const n = $("nameInput").value.trim().slice(0, 20);
+  const g = $("authGreeting");
+  g.classList.toggle("hidden", !n);
+  g.textContent = n ? t("greeting", { name: n }) : "";
+  $("loginButton").textContent = user ? "👤 " + (n || user.name) : t("login");
+  $("authGuest").classList.toggle("hidden", !!user);
+  $("authUser").classList.toggle("hidden", !user);
+  $("authSubmit").textContent = t(authTab === "login" ? "tabLogin" : "tabRegister");
+  $("switchMode").textContent = t(authTab === "login" ? "tabRegister" : "backLogin");
+  $("authNote").textContent = (fbConfigured() && fbAuth) ? "" : t("authNoConfig");
+  $("idRow").classList.toggle("hidden", !(user && user.playerId));
+  $("settingsId").textContent = user && user.playerId ? String(user.playerId).padStart(6, "0") : "";
+  if (authMsgKey) $("authMsg").textContent = t(authMsgKey, authMsgArgs);
+  if (user) {
+    $("authName").textContent = n || user.name;
+    $("authId").textContent = user.playerId ? t("playerId") + "：" + String(user.playerId).padStart(6, "0") : "";
+    $("authEmailShow").textContent = user.email || "";
+    const img = $("authAvatar");
+    img.classList.toggle("hidden", !user.picture);
+    if (user.picture) img.src = user.picture;
+  }
+}
+// 第一次登入時，用交易領取流水號作為玩家 ID；之後固定不變，並建立可用 ID 查詢的公開資料
+async function ensureProfile(u, nm) {
+  if (!fbDb) return null;
+  try {
+    const ref = fbDb.collection("users").doc(u.uid), counter = fbDb.collection("meta").doc("counter");
+    const prof = id => fbDb.collection("profiles").doc(String(id));
+    return await fbDb.runTransaction(async tx => {
+      const me = await tx.get(ref);
+      if (me.exists) {
+        const id = me.data().playerId, pr = await tx.get(prof(id));
+        if (!pr.exists) tx.set(prof(id), { uid: u.uid, name: nm });
+        return id;
+      }
+      const c = await tx.get(counter);
+      const next = (c.exists ? c.data().next : 0) + 1;
+      tx.set(counter, { next });
+      tx.set(ref, {
+        playerId: next, name: u.displayName || "", email: u.email || "",
+        guest: !!u.isAnonymous, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      tx.set(prof(next), { uid: u.uid, name: nm });
+      return next;
+    });
+  } catch { return null; }
+}
+function initAuth() {
+  if (!fbConfigured() || typeof firebase === "undefined") return;
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG); fbAuth = firebase.auth();
+    try { fbDb = firebase.firestore(); } catch { fbDb = null; }
+  } catch { fbAuth = null; return; }
+  fbAuth.onAuthStateChanged(async u => {
+    if (!u) { user = null; stopSocial(); renderAuth(); return; }
+    const nm = u.displayName || (u.isAnonymous ? t("guest") : (u.email || "").split("@")[0]) || t("defaultName");
+    user = { uid: u.uid, name: nm, picture: u.photoURL || "", email: u.email || "", guest: u.isAnonymous, playerId: null };
+    const saved = safeGet("congkak_name", "");
+    $("nameInput").value = saved || nm.slice(0, 20);
+    $("loginModal").classList.add("hidden");
+    renderAuth();
+    const id = await ensureProfile(u, $("nameInput").value.trim() || nm);
+    if (user && user.uid === u.uid) { user.playerId = id; renderAuth(); startSocial(); }
+  });
+  // 從信箱點連結回到本頁時完成登入
+  try {
+    if (fbAuth.isSignInWithEmailLink(location.href)) {
+      let email = safeGet("congkak_email_link", "");
+      if (!email) email = window.prompt(t("enterEmailPrompt")) || "";
+      if (email) {
+        fbAuth.signInWithEmailLink(email, location.href)
+          .then(() => { safeSet("congkak_email_link", ""); history.replaceState(null, "", location.pathname); })
+          .catch(e => { $("loginModal").classList.remove("hidden"); authMsg("authFail", { error: e.code || e.message }); });
+      }
+    }
+  } catch {}
+}
+const authErr = e => authMsg("authFail", { error: e.code || e.message });
+async function googleLogin() {
+  if (!fbAuth) return authMsg("authNoConfig");
+  try { await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); authMsg(""); } catch (e) { authErr(e); }
+}
+async function guestLogin() {
+  if (!fbAuth) return authMsg("authNoConfig");
+  try { await fbAuth.signInAnonymously(); authMsg(""); } catch (e) { authErr(e); }
+}
+async function submitAuth() {
+  if (!fbAuth) return authMsg("authNoConfig");
+  const email = $("authEmail").value.trim(), pw = $("authPass").value;
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg("authBadEmail");
+  if (pw.length < 6) return authMsg("authWeak");
+  try {
+    if (authTab === "register") {
+      const cred = await fbAuth.createUserWithEmailAndPassword(email, pw);
+      const nick = $("regName").value.trim().slice(0, 20);
+      if (nick) {
+        await cred.user.updateProfile({ displayName: nick });
+        if (user) user.name = nick;
+        $("nameInput").value = nick; safeSet("congkak_name", nick);
+        renderAuth();
+      }
+    } else {
+      await fbAuth.signInWithEmailAndPassword(email, pw);
+    }
+    $("authPass").value = ""; authMsg("");
+  } catch (e) { authErr(e); }
+}
+async function forgotPassword() {
+  const email = $("authEmail").value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg("authBadEmail");
+  if (!fbAuth) return authMsg("authNoConfig");
+  try { await fbAuth.sendPasswordResetEmail(email); authMsg("resetSent"); } catch (e) { authErr(e); }
+}
+async function sendLink() {
+  const email = $("authEmail").value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg("authBadEmail");
+  if (!fbAuth) return authMsg("authNoConfig");
+  try {
+    await fbAuth.sendSignInLinkToEmail(email, { url: location.origin + location.pathname, handleCodeInApp: true });
+    safeSet("congkak_email_link", email);
+    authMsg("linkSent");
+  } catch (e) { authErr(e); }
+}
+
+// ---------- Social (friends & chat) ----------
+const socialOk = () => !!(user && !user.guest && user.playerId && fbDb);
+const ts = () => firebase.firestore.FieldValue.serverTimestamp();
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function stopChat() { if (chatUnsub) { try { chatUnsub(); } catch {} chatUnsub = null; } }
+function stopSocial() {
+  socialUnsubs.forEach(f => { try { f(); } catch {} }); socialUnsubs = [];
+  stopChat(); friends = []; reqs = []; renderSocial();
+}
+function startSocial() {
+  stopSocial();
+  if (!socialOk()) return;
+  const uid = user.uid;
+  socialUnsubs.push(fbDb.collection("friendships").where("members", "array-contains", uid).onSnapshot(snap => {
+    friends = snap.docs.map(d => {
+      const x = d.data(), o = x.members.find(m => m !== uid);
+      return { key: d.id, uid: o, pid: (x.pids || {})[o], name: (x.names || {})[o] || "" };
+    });
+    renderSocial();
+  }, () => {}));
+  socialUnsubs.push(fbDb.collection("friendRequests").where("to", "==", uid).onSnapshot(snap => {
+    reqs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderSocial();
+  }, () => {}));
+}
+const pid6 = n => String(n || "").padStart(6, "0");
+function renderSocial() {
+  const ok = socialOk();
+  $("cloudLabel").textContent = "👥 " + t("friends");
+  $("cloudBadge").textContent = reqs.length;
+  $("cloudBadge").classList.toggle("hidden", !reqs.length);
+  $("tabFriends").textContent = "👥 " + t("friends");
+  $("tabLobby").textContent = "💬 " + t("lobbyChat");
+  $("tabReq").textContent = "📨 " + t("requests") + (reqs.length ? " (" + reqs.length + ")" : "");
+  $("socialNote").textContent = ok ? "" : t("needLogin");
+  $("socialBody").classList.toggle("hidden", !ok);
+  const fl = $("friendList"); fl.textContent = "";
+  if (!friends.length) fl.appendChild(el("p", "list-empty", t("noFriends")));
+  friends.forEach(f => {
+    const row = el("div", "list-row");
+    row.appendChild(el("span", "", (f.name || "?") + " · " + pid6(f.pid)));
+    const b = el("button", "secondary", "💬"); b.type = "button";
+    b.addEventListener("click", () => openChat(f));
+    row.appendChild(b); fl.appendChild(row);
+  });
+  const rl = $("reqList"); rl.textContent = "";
+  if (!reqs.length) rl.appendChild(el("p", "list-empty", t("noReq")));
+  reqs.forEach(r => {
+    const row = el("div", "list-row");
+    row.appendChild(el("span", "", (r.fromName || "?") + " · " + pid6(r.fromPid) + " " + t("wantsFriend")));
+    const box = el("span");
+    const a = el("button", "", t("accept")); a.type = "button"; a.addEventListener("click", () => acceptReq(r));
+    const d = el("button", "outline", t("decline")); d.type = "button"; d.addEventListener("click", () => declineReq(r));
+    box.append(a, d); row.appendChild(box); rl.appendChild(row);
+  });
+  $("addId").placeholder = t("addPh"); $("chatInput").placeholder = t("chatPh");
+  updateFriendBtn();
+}
+function showPane(p) {
+  if (p !== "chat") { stopChat(); chatTarget = null; }
+  $("paneFriends").classList.toggle("hidden", p !== "friends");
+  $("paneChat").classList.toggle("hidden", p !== "chat");
+  $("paneReq").classList.toggle("hidden", p !== "req");
+  $("tabFriends").classList.toggle("active", p === "friends" || (p === "chat" && !!chatTarget));
+  $("tabLobby").classList.toggle("active", p === "chat" && !chatTarget);
+  $("tabReq").classList.toggle("active", p === "req");
+}
+function openChat(target) {
+  if (!socialOk()) return;
+  stopChat(); chatTarget = target; showPane("chat");
+  $("chatTitle").textContent = target ? "💬 " + (target.name || pid6(target.pid)) : t("lobbyChat");
+  $("chatBack").classList.toggle("hidden", !target);
+  const col = target
+    ? fbDb.collection("friendships").doc(target.key).collection("messages")
+    : fbDb.collection("lobbyChat");
+  chatUnsub = col.orderBy("at", "desc").limit(50).onSnapshot(snap => {
+    const log = $("chatLog"); log.textContent = "";
+    snap.docs.slice().reverse().forEach(d => {
+      const m = d.data(), mine = user && m.uid === user.uid;
+      const row = el("div", "msg" + (mine ? " mine" : ""));
+      row.appendChild(el("span", "msg-who", m.name || "?"));
+      row.appendChild(el("span", "", m.text));
+      if (!target && !mine && m.uid) {
+        const b = el("button", "add-mini", "➕"); b.type = "button";
+        b.addEventListener("click", async () => {
+          const r = await sendFriendRequest(m.uid, m.pid, m.name);
+          $("socialNote").textContent = t(r.key, r.args);
+        });
+        row.appendChild(b);
+      }
+      log.appendChild(row);
+    });
+    log.scrollTop = log.scrollHeight;
+  }, e => { $("socialNote").textContent = t("reqFail", { error: e.code || e.message }); });
+}
+async function sendChat() {
+  const text = $("chatInput").value.trim().slice(0, 200);
+  if (!text || !socialOk()) return;
+  $("chatInput").value = "";
+  const col = chatTarget
+    ? fbDb.collection("friendships").doc(chatTarget.key).collection("messages")
+    : fbDb.collection("lobbyChat");
+  try { await col.add({ uid: user.uid, pid: user.playerId, name: getName(), text, at: ts() }); }
+  catch (e) { $("socialNote").textContent = t("reqFail", { error: e.code || e.message }); }
+}
+async function sendFriendRequest(uid, pid, name) {
+  if (!socialOk()) return { key: "needLogin" };
+  if (!uid || uid === user.uid) return { key: "selfAdd" };
+  if (friends.some(f => f.uid === uid)) return { key: "alreadyFriend" };
+  try {
+    await fbDb.collection("friendRequests").doc(user.uid + "_" + uid).set({
+      from: user.uid, fromPid: user.playerId, fromName: getName(),
+      to: uid, toPid: pid || null, toName: name || "", createdAt: ts()
+    });
+    return { key: "reqSent" };
+  } catch (e) { return { key: "reqFail", args: { error: e.code || e.message } }; }
+}
+async function addById() {
+  const raw = $("addId").value.trim(), say = (k, a) => { $("addMsg").textContent = t(k, a); };
+  if (!socialOk()) return say("needLogin");
+  if (!/^\d{1,9}$/.test(raw) || Number(raw) < 1) return say("notFound");
+  try {
+    const doc = await fbDb.collection("profiles").doc(String(Number(raw))).get();
+    if (!doc.exists) return say("notFound");
+    const p = doc.data(), r = await sendFriendRequest(p.uid, Number(raw), p.name);
+    say(r.key, r.args); if (r.key === "reqSent") $("addId").value = "";
+  } catch (e) { say("reqFail", { error: e.code || e.message }); }
+}
+async function acceptReq(r) {
+  const a = user.uid, b = r.from, key = [a, b].sort().join("_");
+  try {
+    await fbDb.collection("friendships").doc(key).set({
+      members: [a, b], pids: { [a]: user.playerId, [b]: r.fromPid },
+      names: { [a]: getName(), [b]: r.fromName || "" }, createdAt: ts()
+    });
+    await fbDb.collection("friendRequests").doc(r.id).delete();
+  } catch (e) { $("socialNote").textContent = t("reqFail", { error: e.code || e.message }); }
+}
+const declineReq = r => fbDb.collection("friendRequests").doc(r.id).delete().catch(() => {});
+function updateFriendBtn() {
+  const b = $("addFriendBtn");
+  const show = mode === "online" && oppProfile && oppProfile.uid && socialOk() &&
+    oppProfile.uid !== user.uid && !friends.some(f => f.uid === oppProfile.uid);
+  b.classList.toggle("hidden", !show);
+  if (show && !friendBtnTimer) { b.textContent = t("addInGame"); b.disabled = false; }
+}
+
+function updateSpeedRow() {
+  $("speed").classList.toggle("hidden", mode === "online");
+}
+function translate() {
+  document.documentElement.lang = lang === "zh" ? "zh-Hant" : lang;
+  document.querySelectorAll("[data-i18n]").forEach(node => node.textContent = t(node.dataset.i18n));
+  $("language").value = lang;
+  $("soundButton").textContent = t(soundEnabled ? "soundOn" : "soundOff");
+  $("volume").value = volume;
+  $("speed").value = String(speed);
+  if (mode === "ai" && state) state.names[1] = t("computer");
+  if (noticeKey) setNotice(noticeKey, noticeArgs);
+  renderAuth();
+  renderSocial();
+  render();
+}
+
+// ---------- Audio ----------
+function updateAudioHint() { $("audioHint").classList.toggle("hidden", !(soundEnabled && (!audio || audio.state !== "running"))); }
+function unlockAudio() {
+  if (!soundEnabled) { updateAudioHint(); return; }
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      audio.onstatechange = () => {
+        updateAudioHint();
+        if (audio.state === "running" && !welcomed && soundEnabled) { welcomed = true; playSound("drop"); }
+      };
+    }
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+  } catch {}
+  updateAudioHint();
+}
+["pointerdown", "touchstart", "keydown", "click"].forEach(e => window.addEventListener(e, unlockAudio, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) unlockAudio(); });
+function gainNode(value, at, dur) {
+  const g = audio.createGain();
+  g.gain.setValueAtTime(Math.max(0.0001, value), at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  g.connect(audio.destination);
+  return g;
+}
+function playSound(kind) {
+  if (!soundEnabled) return;
+  unlockAudio();
+  if (!audio || audio.state !== "running") return;
+  const now = audio.currentTime, v = volume / 100;
+  if (v <= 0) return;
+  if (kind === "drop") {
+    const o = audio.createOscillator(), g = gainNode(.13 * v, now, .09);
+    o.type = "sine"; o.frequency.setValueAtTime(950 + Math.random() * 350, now);
+    o.frequency.exponentialRampToValueAtTime(430, now + .08);
+    o.connect(g); o.start(now); o.stop(now + .1);
+  } else if (kind === "win") {
+    if (!noiseBuffer) {
+      noiseBuffer = audio.createBuffer(1, audio.sampleRate * 0.12, audio.sampleRate);
+      const a = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    }
+    for (let i = 0; i < 25; i++) {
+      const at = now + i * .075 + Math.random() * .025;
+      const src = audio.createBufferSource(), f = audio.createBiquadFilter();
+      src.buffer = noiseBuffer; f.type = "bandpass"; f.frequency.value = 1300 + Math.random() * 1300;
+      src.connect(f); f.connect(gainNode(.12 * v, at, .11)); src.start(at); src.stop(at + .12);
+    }
+  } else if (kind === "lose") {
+    for (let i = 0; i < 3; i++) {
+      const at = now + i * .42, o = audio.createOscillator(), g = gainNode(.11 * v, at, .38);
+      o.type = "triangle"; o.frequency.setValueAtTime(420, at);
+      o.frequency.linearRampToValueAtTime(290, at + .17);
+      o.frequency.linearRampToValueAtTime(350, at + .28);
+      o.frequency.linearRampToValueAtTime(240, at + .38);
+      o.connect(g); o.start(at); o.stop(at + .39);
+    }
+  } else if (kind === "draw" || kind === "dice") {
+    const n = kind === "dice" ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const at = now + i * (kind === "dice" ? .07 : .3), o = audio.createOscillator(), g = gainNode(.1 * v, at, .2);
+      o.type = kind === "dice" ? "square" : "sine";
+      o.frequency.setValueAtTime(kind === "dice" ? 300 + i * 90 : 520, at);
+      o.connect(g); o.start(at); o.stop(at + .21);
+    }
+  }
+}
+
+// ---------- Helpers ----------
+const cleanName = v => String(v || "").trim().slice(0, 20) || t("defaultName");
+function getName() { return cleanName($("nameInput").value); }
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const localPlayer = () => role === "guest" ? 1 : 0;
+const isAuthority = () => role === "host" || mode === "ai";
+const sum = a => a.reduce((x, y) => x + y, 0);
+const clone = x => JSON.parse(JSON.stringify(x));
+const send = m => { if (conn && conn.open) { try { conn.send(m); } catch {} } };
+const burnSetting = () => $("burnMode").checked ? "random" : "normal";
+
+function publish(event = "") {
+  if (!state) return;
+  state.seq++; state.event = event;
+  render();
+  if (event === "drop") playSound("drop");
+  if (event === "dice") playSound("dice");
+  if (event === "gameEnd") playResultSound();
+  if (mode === "online" && role === "host") {
+    const timeLeft = state.deadline ? Math.max(0, state.deadline - Date.now()) : null;
+    send({ type: "state", state: { ...state, deadline: null, timeLeft } });
+  }
+}
+function playResultSound() {
+  if (!state || state.phase !== "gameEnd") return;
+  if (state.matchWinner == null) playSound("draw");
+  else playSound(state.matchWinner === localPlayer() ? "win" : "lose");
+}
+function freshMatch(names, burnMode = "normal") {
+  return {
+    burnMode, names, pits: [Array(7).fill(7), Array(7).fill(7)],
+    burnt: [Array(7).fill(false), Array(7).fill(false)],
+    stores: [0, 0], fills: [0, 0], round: 1, turn: 0, firstPlayer: 0,
+    phase: "dice", dice: [null, null], tie: false, diceWinner: null,
+    busy: false, deadline: null, matchWinner: null, loser: null, endReason: "", seq: 0, event: ""
+  };
+}
+function showGame() {
+  $("lobby").classList.add("hidden"); $("waitingRoom").classList.add("hidden");
+  document.body.classList.add("in-game");
+  updateSpeedRow();
+  $("game").classList.remove("hidden"); render();
+}
+function showWaitingRoom() {
+  document.body.classList.remove("in-game");
+  $("waitingRoomCode").textContent = room;
+  $("lobby").classList.add("hidden"); $("game").classList.add("hidden");
+  $("waitingRoom").classList.remove("hidden");
+  setNotice("waiting");
+}
+function teardown() {
+  document.body.classList.remove("in-game");
+  epoch++; clearTimeout(aiTimer); aiTimer = null; clearTimeout(noticeTimer);
+  campaign = false;
+  $("settingsPanel").classList.add("hidden");
+  const oc = conn, op = peer; conn = null; peer = null;
+  if (oc) { try { oc.close(); } catch {} }
+  if (op) { try { op.destroy(); } catch {} }
+  state = null; mode = null; role = null; room = ""; lastRemoteSeq = -1;
+  oppProfile = null;
+  updateSpeedRow();
+  $("waitingRoom").classList.add("hidden");
+  $("lobby").classList.remove("hidden");
+  $("game").classList.add("hidden");
+  $("waitingNotice").textContent = "";
+  setNotice();
+}
+
+// ---------- Rendering ----------
+function makeMarbles(container, count, isStore = false) {
+  container.textContent = "";
+  const area = document.createElement("div"); area.className = "marbles";
+  const shown = Math.min(count, isStore ? 50 : 36);
+  const size = isStore ? 12 : (shown > 20 ? 14 : 17);
+  for (let i = 0; i < shown; i++) {
+    const dot = document.createElement("span"); dot.className = "marble";
+    const r = shown <= 1 ? 0 : 35 * Math.sqrt((i + .5) / shown), a = i * 2.399963;
+    dot.style.left = (50 + r * Math.cos(a)) + "%"; dot.style.top = (50 + r * Math.sin(a)) + "%";
+    dot.style.width = size + "%"; dot.style.aspectRatio = "1";
+    area.appendChild(dot);
+  }
+  const num = document.createElement("span"); num.className = "count"; num.textContent = count;
+  container.append(area, num);
+}
+function makePit(owner, index, clickable) {
+  const pit = document.createElement("button"); pit.type = "button";
+  if (state.burnt[owner][index]) {
+    pit.className = "pit burnt"; pit.disabled = true; pit.textContent = "🔥";
+    pit.setAttribute("aria-label", `${t("pit")} ${index + 1}: Terbakar`);
+    return pit;
+  }
+  pit.className = "pit" + (clickable ? " playable" : ""); pit.disabled = !clickable;
+  pit.setAttribute("aria-label", `${t("pit")} ${index + 1}: ${state.pits[owner][index]}`);
+  makeMarbles(pit, state.pits[owner][index]);
+  if (clickable) pit.addEventListener("click", () => requestMove(index));
+  return pit;
+}
+const meta = p => `${t("store")} ${state.stores[p]}`;
+
+function render() {
+  if (!state) return;
+  const me = localPlayer(), other = 1 - me, ph = state.phase;
+  $("selfName").textContent = state.names[me]; $("otherName").textContent = state.names[other];
+  $("selfMeta").textContent = meta(me); $("otherMeta").textContent = meta(other);
+  $("roundLabel").textContent = t("round", { n: state.round }) + (mode === "ai" && campaign ? " · " + t("stage", { n: campaignStage }) : "");
+  const playing = ph === "playing";
+  $("selfCard").classList.toggle("active", playing && !state.busy && state.turn === me);
+  $("otherCard").classList.toggle("active", playing && !state.busy && state.turn === other);
+
+  let status = "";
+  const diceText = (state.dice[0] != null || state.dice[1] != null)
+    ? `🎲 ${state.dice[me] ?? "?"} : ${state.dice[other] ?? "?"}` : "";
+  if (ph === "dice") {
+    status = state.tie ? t("diceTie") : state.dice[me] == null ? t("rollNow") : t("rolledWait");
+    if (diceText) status = diceText + " · " + status;
+  } else if (ph === "choose") {
+    status = diceText + " · " + (state.diceWinner === me ? t("chooseNow") : t("waitChoose", { name: state.names[state.diceWinner] }));
+  } else if (playing) {
+    status = state.busy ? t("moving") : state.turn === me ? t("yourTurn") : t("theirTurn", { name: state.names[state.turn] });
+  } else if (ph === "roundEnd" && !isAuthority()) status = t("waitingNext");
+  else if (ph === "gameEnd" && !isAuthority()) status = t("waitingHost");
+  $("status").textContent = status;
+
+  const connected = mode !== "online" || (conn && conn.open);
+  const canPlay = connected && playing && !state.busy && state.turn === me;
+  const top = $("topRow"), bottom = $("bottomRow");
+  top.textContent = ""; bottom.textContent = "";
+  // Top row: opponent pits, index 6 at far left ... index 0 at far right.
+  for (let i = 6; i >= 0; i--) top.appendChild(makePit(other, i, false));
+  // Bottom row: my pits, index 0 at far left ... index 6 at far right (next to my store).
+  for (let i = 0; i < 7; i++) bottom.appendChild(makePit(me, i, canPlay && state.pits[me][i] > 0));
+  makeMarbles($("leftStore"), state.stores[me], true);      // my store (right side)
+  makeMarbles($("rightStore"), state.stores[other], true);  // opponent store (left side)
+
+  const ended = ph === "roundEnd" || ph === "gameEnd";
+  $("result").classList.toggle("hidden", !ended);
+  if (ended) {
+    const parts = [];
+    if (state.endReason !== "resign") {
+      parts.push(t("roundScore", { a: state.names[0], x: state.stores[0], p: state.fills[0], b: state.names[1], y: state.stores[1], q: state.fills[1] }));
+    }
+    if (ph === "gameEnd") {
+      if (state.endReason === "resign") parts.push(t("resigned", { name: state.names[state.loser] }));
+      else if (state.loser != null) parts.push(t("lostAll", { name: state.names[state.loser] }));
+      parts.push(state.matchWinner == null ? t("matchDraw") : t("matchWin", { name: state.names[state.matchWinner] }));
+      if (mode === "ai" && campaign) {
+        if (state.matchWinner === 0) parts.push(t("campaignNext", { n: campaignStage + 1 }));
+        else if (state.matchWinner === 1) parts.push(t("campaignFail"));
+      }
+    }
+    $("result").textContent = parts.join(" · ");
+  }
+  $("rollButton").classList.toggle("hidden", !(ph === "dice" && state.dice[me] == null && !state.tie));
+  const chooser = ph === "choose" && state.diceWinner === me;
+  $("firstButton").classList.toggle("hidden", !chooser);
+  $("secondButton").classList.toggle("hidden", !chooser);
+  $("resignButton").classList.toggle("hidden", ph === "gameEnd");
+  $("nextButton").classList.toggle("hidden", !(ph === "roundEnd" && isAuthority()));
+  $("newButton").classList.toggle("hidden", !(ph === "gameEnd" && isAuthority()));
+  updateFriendBtn();
+  updateTimer();
+}
+function updateTimer() {
+  const live = state && state.deadline && !state.busy && state.phase === "playing";
+  $("timerFill").style.width = (live ? Math.max(0, Math.min(1, (state.deadline - Date.now()) / 5000)) * 100 : 0) + "%";
+}
+
+// ---------- Game logic ----------
+// Sowing order: own pits 0..6 (left to right) -> own store (right) -> opponent pits 0..6 (right to left).
+// Opponent store and burnt pits are skipped.
+function pathFor(player) {
+  const path = [];
+  for (let i = 0; i < 7; i++) path.push({ owner: player, index: i });
+  path.push({ store: player });
+  for (let i = 0; i < 7; i++) path.push({ owner: 1 - player, index: i });
+  return path;
+}
+function newMover(s, p, index) {
+  const m = { p, pos: index, hand: s.pits[p][index], done: false, store: false, steps: 0 };
+  s.pits[p][index] = 0;
+  return m;
+}
+function stepMover(s, m) {
+  if (++m.steps > 10000) { m.done = true; return; }
+  const path = pathFor(m.p);
+  do { m.pos = (m.pos + 1) % path.length; }
+  while (path[m.pos].store === undefined && s.burnt[path[m.pos].owner][path[m.pos].index]);
+  const spot = path[m.pos];
+  if (spot.store !== undefined) s.stores[m.p]++; else s.pits[spot.owner][spot.index]++;
+  m.hand--;
+  if (m.hand > 0) return;
+  if (spot.store !== undefined) { m.done = true; m.store = true; return; }
+  const count = s.pits[spot.owner][spot.index];
+  if (count > 1) { m.hand = count; s.pits[spot.owner][spot.index] = 0; return; }
+  // Landed in an empty pit. On own side: capture (Tembak) if the opposite pit has marbles. Turn passes either way.
+  if (spot.owner === m.p) {
+    const opp = 6 - spot.index, captured = s.pits[1 - m.p][opp];
+    if (captured > 0) {
+      s.stores[m.p] += captured + 1;
+      s.pits[m.p][spot.index] = 0; s.pits[1 - m.p][opp] = 0;
+    }
+  }
+  m.done = true;
+}
+function simBoard(original, player, index) {
+  const s = clone(original), m = newMover(s, player, index);
+  while (!m.done) stepMover(s, m);
+  const next = m.store ? player : 1 - player;
+  if (sum(s.pits[next]) === 0) {
+    s.stores[0] += sum(s.pits[0]); s.stores[1] += sum(s.pits[1]);
+    s.pits = [Array(7).fill(0), Array(7).fill(0)];
+  }
+  return { s, m };
+}
+function simulate(original, player, index) {
+  const { s, m } = simBoard(original, player, index);
+  return (s.stores[player] - original.stores[player]) * 10
+    - (s.stores[1 - player] - original.stores[1 - player]) * 10
+    + (sum(s.pits[player]) - sum(s.pits[1 - player])) * .15 + (m.store ? 5 : 0);
+}
+function validMoves(p) {
+  const l = [];
+  for (let i = 0; i < 7; i++) if (!state.burnt[p][i] && state.pits[p][i] > 0) l.push(i);
+  return l;
+}
+function chooseMove(player, worst = false) {
+  const c = validMoves(player).map(i => ({ i, score: simulate(state, player, i) }));
+  if (!c.length) return null;
+  const target = worst ? Math.min(...c.map(x => x.score)) : Math.max(...c.map(x => x.score));
+  const ties = c.filter(x => Math.abs(x.score - target) < 1e-9);
+  return ties[Math.floor(Math.random() * ties.length)].i;
+}
+function validFor(s, p) {
+  const l = [];
+  for (let i = 0; i < 7; i++) if (!s.burnt[p][i] && s.pits[p][i] > 0) l.push(i);
+  return l;
+}
+// Best achievable score for `player` from board s, looking `depth` moves ahead.
+function searchBest(s, player, depth) {
+  const moves = validFor(s, player);
+  if (!moves.length) return 0;
+  let best = -Infinity;
+  for (const i of moves) {
+    const { s: s2, m } = simBoard(s, player, i);
+    let score = (s2.stores[player] - s.stores[player]) * 10
+      - (s2.stores[1 - player] - s.stores[1 - player]) * 10
+      + (sum(s2.pits[player]) - sum(s2.pits[1 - player])) * .15 + (m.store ? 5 : 0);
+    if (depth > 1) {
+      const next = m.store ? player : 1 - player;
+      const reply = searchBest(s2, next, depth - 1);
+      score += (next === player ? reply : -reply) * 0.9;
+    }
+    if (score > best) best = score;
+  }
+  return best;
+}
+// aiLevel 1 = very weak, grows without limit; ~8+ always plays its best and looks 4 moves ahead.
+function chooseAiMove(player) {
+  const moves = validMoves(player);
+  if (!moves.length) return null;
+  const lv = aiLevel;
+  const pBest = Math.min(1, 0.15 + 0.12 * (lv - 1));
+  if (Math.random() > pBest) return moves[Math.floor(Math.random() * moves.length)];
+  const depth = lv <= 2 ? 1 : lv <= 4 ? 2 : lv <= 7 ? 3 : 4;
+  let best = -Infinity, picks = [];
+  for (const i of moves) {
+    const { s, m } = simBoard(state, player, i);
+    let score = simulate(state, player, i);
+    if (depth > 1) {
+      const next = m.store ? player : 1 - player;
+      const reply = searchBest(s, next, depth - 1);
+      score += (next === player ? reply : -reply) * 0.9;
+    }
+    if (score > best + 1e-9) { best = score; picks = [i]; }
+    else if (Math.abs(score - best) < 1e-9) picks.push(i);
+  }
+  return picks[Math.floor(Math.random() * picks.length)];
+}
+
+// ----- Dice phase -----
+function beginDice() {
+  if (!state) return;
+  state.phase = "dice"; state.dice = [null, null]; state.tie = false; state.diceWinner = null;
+  state.busy = false; state.deadline = null;
+  publish();
+  if (mode === "ai") aiRoll();
+}
+function aiRoll() {
+  const my = epoch; clearTimeout(aiTimer);
+  aiTimer = setTimeout(() => { if (my === epoch && state && state.phase === "dice") registerRoll(1); }, sp(700));
+}
+function registerRoll(p) {
+  if (!isAuthority() || !state || state.phase !== "dice" || state.dice[p] != null) return;
+  state.dice[p] = 1 + Math.floor(Math.random() * 6);
+  if (state.dice[0] == null || state.dice[1] == null) { publish("dice"); return; }
+  if (state.dice[0] === state.dice[1]) {
+    state.tie = true; publish("dice");
+    const my = epoch;
+    setTimeout(() => {
+      if (my !== epoch || !state || state.phase !== "dice") return;
+      state.dice = [null, null]; state.tie = false; publish();
+      if (mode === "ai") aiRoll();
+    }, sp(1800));
+    return;
+  }
+  state.diceWinner = state.dice[0] > state.dice[1] ? 0 : 1;
+  state.phase = "choose"; publish("dice");
+  if (mode === "ai" && state.diceWinner === 1) {
+    const my = epoch; clearTimeout(aiTimer);
+    aiTimer = setTimeout(() => { if (my === epoch && state && state.phase === "choose") chooseOrder(1, true); }, sp(1200));
+  }
+}
+function chooseOrder(p, goFirst) {
+  if (!isAuthority() || !state || state.phase !== "choose" || state.diceWinner !== p) return;
+  state.firstPlayer = goFirst ? p : 1 - p;
+  state.turn = state.firstPlayer; state.phase = "playing";
+  beginTurn();
+}
+
+// ----- Play phase -----
+function requestMove(index) {
+  unlockAudio();
+  const me = localPlayer();
+  if (!state || state.busy || state.phase !== "playing" || state.turn !== me) return;
+  if (mode === "online" && role === "guest") send({ type: "move", index }); else runMove(me, index);
+}
+async function runMove(player, index) {
+  if (!isAuthority() || !state || state.phase !== "playing" || state.busy || state.turn !== player) return;
+  if (!Number.isInteger(index) || index < 0 || index > 6 || state.burnt[player][index] || state.pits[player][index] <= 0) return;
+  if (mode === "online" && (!conn || !conn.open)) return;
+  const my = epoch;
+  state.busy = true; state.deadline = null;
+  const m = newMover(state, player, index);
+  publish(); await pause(sp(350));
+  while (!m.done) {
+    if (my !== epoch || !state || state.phase !== "playing") return;
+    stepMover(state, m);
+    publish("drop"); await pause(sp(480));
+  }
+  if (my !== epoch || !state || state.phase !== "playing") return;
+  state.turn = m.store ? player : 1 - player; state.busy = false;
+  if (sum(state.pits[state.turn]) === 0) finishRound(); else beginTurn();
+}
+function beginTurn() {
+  if (!state || state.phase !== "playing") return;
+  state.deadline = mode === "online" ? Date.now() + 5000 : null;
+  publish();
+  if (mode === "ai" && state.turn === 1) {
+    const my = epoch; clearTimeout(aiTimer);
+    aiTimer = setTimeout(() => {
+      if (my !== epoch || !state || state.busy || state.turn !== 1 || state.phase !== "playing") return;
+      const mv = chooseAiMove(1); if (mv !== null) runMove(1, mv);
+    }, sp(600));
+  }
+}
+function finishRound() {
+  for (let p = 0; p < 2; p++) { state.stores[p] += sum(state.pits[p]); state.pits[p] = Array(7).fill(0); }
+  state.fills = state.stores.map(s => Math.min(7, Math.floor(s / 7)));
+  state.deadline = null; state.busy = false;
+  if (state.fills[0] === 0 || state.fills[1] === 0) {
+    state.phase = "gameEnd"; state.endReason = "lost";
+    if (state.fills[0] === 0 && state.fills[1] === 0) { state.matchWinner = null; state.loser = null; }
+    else { state.loser = state.fills[0] === 0 ? 0 : 1; state.matchWinner = 1 - state.loser; }
+    publish("gameEnd");
+  } else { state.phase = "roundEnd"; publish(); }
+}
+function nextRound() {
+  if (!isAuthority() || !state || state.phase !== "roundEnd") return;
+  const random = state.burnMode === "random";
+  for (let p = 0; p < 2; p++) {
+    if (!random) {
+      // 正常模式：每個洞都有彈珠，不燒洞
+      const total = state.stores[p];
+      if (total >= 49) {
+        for (let i = 0; i < 7; i++) { state.burnt[p][i] = false; state.pits[p][i] = 7; }
+        state.stores[p] = total - 49;
+      } else {
+        const base = Math.floor(total / 7), extra = total % 7;
+        for (let i = 0; i < 7; i++) {
+          state.burnt[p][i] = false;
+          state.pits[p][i] = base + (i < extra ? 1 : 0);
+        }
+        state.stores[p] = 0;
+      }
+      continue;
+    }
+    // 隨機模式：第 2 輪起每輪都隨機燒洞 🔥
+    const n = state.fills[p];
+    const count = Math.min(6, (7 - n) + 1 + Math.floor(Math.random() * 2));
+    const idx = [0, 1, 2, 3, 4, 5, 6];
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+    const burnt = Array(7).fill(false);
+    idx.slice(0, count).forEach(i => { burnt[i] = true; });
+    const playable = burnt.filter(b => !b).length;
+    for (let i = 0; i < 7; i++) {
+      state.burnt[p][i] = burnt[i];
+      state.pits[p][i] = burnt[i] ? 0 : 7;
+    }
+    state.stores[p] -= playable * 7;
+  }
+  state.round++;
+  state.turn = (state.firstPlayer + state.round - 1) % 2;
+  state.phase = "playing";
+  beginTurn();
+}
+function newMatch() {
+  if (!isAuthority() || !state || state.phase !== "gameEnd") return;
+  if (mode === "ai" && campaign) {
+    if (state.matchWinner === 0) campaignStage++;
+    else if (state.matchWinner === 1) campaignStage = 1;
+    aiLevel = campaignStage;
+  }
+  const oldSeq = state.seq, names = state.names.slice(), bm = mode === "ai" ? burnSetting() : state.burnMode;
+  state = freshMatch(names, bm); state.seq = oldSeq;
+  beginDice();
+}
+function resign(player) {
+  if (!isAuthority() || !state || state.phase === "gameEnd") return;
+  clearTimeout(aiTimer);
+  state.phase = "gameEnd"; state.endReason = "resign";
+  state.loser = player; state.matchWinner = 1 - player;
+  state.busy = false; state.deadline = null;
+  publish("gameEnd");
+}
+
+// ---------- Online ----------
+function peerError(err) {
+  if (!peer) return;
+  const key = err && err.type === "unavailable-id" ? "roomTaken" : "connectionError";
+  const message = err && (err.message || err.type) || "Unknown error";
+  teardown(); setNotice(key, { error: message });
+}
+function connectionLost(old) { if (conn !== old) return; teardown(); setNotice("disconnected"); }
+function handleSignalLoss(cur) { if (peer !== cur || cur.destroyed) return; try { cur.reconnect(); } catch {} }
+function bindHostConnection(c) {
+  if (conn) { c.on("open", () => c.close()); return; }
+  conn = c;
+  c.on("open", () => setNotice("connecting"));
+  c.on("data", msg => {
+    if (conn !== c || !msg || typeof msg !== "object") return;
+    if (msg.type === "hello" && !state) {
+      oppProfile = msg.uid ? { uid: String(msg.uid), pid: msg.pid, name: cleanName(msg.name) } : null;
+      send({ type: "profile", uid: socialOk() ? user.uid : null, pid: socialOk() ? user.playerId : null, name: getName() });
+      state = freshMatch([getName(), cleanName(msg.name)], burnSetting()); showGame(); beginDice();
+    } else if (!state) return;
+    else if (msg.type === "roll") registerRoll(1);
+    else if (msg.type === "choose") chooseOrder(1, !!msg.first);
+    else if (msg.type === "move" && state.turn === 1) {
+      if (state.deadline && Date.now() >= state.deadline) return;
+      runMove(1, msg.index);
+    } else if (msg.type === "resign") resign(1);
+  });
+  c.on("close", () => connectionLost(c));
+  c.on("error", () => connectionLost(c));
+}
+function startHost() {
+  unlockAudio(); teardown();
+  if (typeof Peer === "undefined") { setNotice("noPeer"); return; }
+  mode = "online"; role = "host";
+  room = String(Math.floor(Math.random() * 100000)).padStart(5, "0");
+  setNotice("connecting");
+  const cur = peer = new Peer(PFX + room, PEER_OPTIONS);
+  cur.on("open", () => { if (peer === cur) showWaitingRoom(); });
+  cur.on("connection", bindHostConnection);
+  cur.on("error", peerError);
+  cur.on("disconnected", () => handleSignalLoss(cur));
+}
+function joinRoom() {
+  unlockAudio();
+  const code = $("roomInput").value.trim();
+  if (!/^\d{5}$/.test(code)) { setNotice("invalidRoom"); return; }
+  teardown();
+  if (typeof Peer === "undefined") { setNotice("noPeer"); return; }
+  mode = "online"; role = "guest"; room = code; setNotice("connecting");
+  const cur = peer = new Peer(undefined, PEER_OPTIONS);
+  cur.on("open", () => {
+    if (peer !== cur) return;
+    const c = conn = cur.connect(PFX + code, { reliable: true });
+    c.on("open", () => send({ type: "hello", name: getName(), uid: socialOk() ? user.uid : null, pid: socialOk() ? user.playerId : null }));
+    c.on("data", msg => {
+      if (conn !== c || !msg) return;
+      if (msg.type === "profile") {
+        oppProfile = msg.uid ? { uid: String(msg.uid), pid: msg.pid, name: cleanName(msg.name) } : null;
+        updateFriendBtn(); return;
+      }
+      if (msg.type !== "state" || !msg.state) return;
+      const inc = msg.state;
+      if (!Array.isArray(inc.pits) || !Array.isArray(inc.names) || !Array.isArray(inc.burnt)) return;
+      const first = lastRemoteSeq < 0;
+      if (!first && inc.seq <= lastRemoteSeq) return;
+      lastRemoteSeq = inc.seq;
+      inc.deadline = typeof inc.timeLeft === "number" ? Date.now() + inc.timeLeft : null;
+      state = inc; showGame();
+      if (!first && state.event === "drop") playSound("drop");
+      if (!first && state.event === "dice") playSound("dice");
+      if (!first && state.event === "gameEnd") playResultSound();
+    });
+    c.on("close", () => connectionLost(c));
+    c.on("error", () => connectionLost(c));
+  });
+  cur.on("error", peerError);
+  cur.on("disconnected", () => handleSignalLoss(cur));
+}
+
+setInterval(() => {
+  updateTimer();
+  if (!state || mode !== "online" || role !== "host" || state.phase !== "playing" ||
+      state.busy || !state.deadline || Date.now() < state.deadline) return;
+  const mv = chooseMove(state.turn, true);
+  if (mv !== null) runMove(state.turn, mv);
+}, 100);
+
+// ---------- Events ----------
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); setNotice("copied"); }
+  catch { setNotice("copyFailed", { text }); }
+}
+function copyLink() {
+  try { const url = new URL(location.href); url.searchParams.set("room", room); copyText(url.toString()); }
+  catch { setNotice("copyFailed", { text: room }); }
+}
+$("language").addEventListener("change", e => { lang = e.target.value; safeSet("congkak_lang", lang); translate(); });
+$("soundButton").addEventListener("click", () => {
+  soundEnabled = !soundEnabled; safeSet("congkak_sound", soundEnabled ? "on" : "off");
+  unlockAudio(); translate(); updateAudioHint();
+  if (soundEnabled) playSound("drop");
+});
+$("volume").addEventListener("input", e => {
+  volume = Number(e.target.value); safeSet("congkak_volume", volume); unlockAudio();
+});
+$("speed").addEventListener("change", e => {
+  speed = Number(e.target.value) || 1; safeSet("congkak_speed", String(speed));
+});
+const togglePanel = () => $("settingsPanel").classList.toggle("hidden");
+$("settingsButton").addEventListener("click", togglePanel);
+$("homeSettings").addEventListener("click", togglePanel);
+$("nameInput").addEventListener("input", () => {
+  safeSet("congkak_name", $("nameInput").value.trim().slice(0, 20));
+  renderAuth();
+});
+$("nameInput").addEventListener("change", () => {
+  if (socialOk()) fbDb.collection("profiles").doc(String(user.playerId)).update({ name: getName() }).catch(() => {});
+});
+$("loginButton").addEventListener("click", () => { setTab("login"); $("loginModal").classList.remove("hidden"); });
+$("loginClose").addEventListener("click", () => $("loginModal").classList.add("hidden"));
+$("loginModal").addEventListener("click", e => { if (e.target === $("loginModal")) $("loginModal").classList.add("hidden"); });
+$("switchMode").addEventListener("click", () => setTab(authTab === "login" ? "register" : "login"));
+$("authSubmit").addEventListener("click", submitAuth);
+$("authPass").addEventListener("keydown", e => { if (e.key === "Enter") submitAuth(); });
+$("forgotBtn").addEventListener("click", forgotPassword);
+$("googleLogin").addEventListener("click", googleLogin);
+$("guestLogin").addEventListener("click", guestLogin);
+$("sendLink").addEventListener("click", sendLink);
+$("logoutButton").addEventListener("click", () => { if (fbAuth) fbAuth.signOut().catch(() => {}); });
+
+const closeSocial = () => { stopChat(); chatTarget = null; $("socialModal").classList.add("hidden"); };
+const toggleSocial = () => {
+  if (!$("socialModal").classList.contains("hidden")) { closeSocial(); return; }
+  $("socialModal").classList.remove("hidden"); showPane("friends"); renderSocial();
+};
+$("socialButton").addEventListener("click", toggleSocial);
+$("socialClose").addEventListener("click", closeSocial);
+$("tabFriends").addEventListener("click", () => showPane("friends"));
+$("tabLobby").addEventListener("click", () => openChat(null));
+$("tabReq").addEventListener("click", () => showPane("req"));
+$("chatBack").addEventListener("click", () => showPane("friends"));
+$("addBtn").addEventListener("click", addById);
+$("addId").addEventListener("keydown", e => { if (e.key === "Enter") addById(); });
+$("chatSend").addEventListener("click", sendChat);
+$("chatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
+$("addFriendBtn").addEventListener("click", async () => {
+  if (!oppProfile) return;
+  const r = await sendFriendRequest(oppProfile.uid, oppProfile.pid, oppProfile.name);
+  const b = $("addFriendBtn"); b.textContent = t(r.key, r.args); b.disabled = true;
+  clearTimeout(friendBtnTimer);
+  friendBtnTimer = setTimeout(() => { friendBtnTimer = null; updateFriendBtn(); }, 2500);
+});
+
+$("practiceButton").addEventListener("click", () => {
+  unlockAudio(); const name = getName(); teardown(); mode = "ai"; role = "host";
+  const d = $("difficulty").value;
+  campaign = d === "campaign"; campaignStage = 1;
+  aiLevel = campaign ? 1 : { easy: 1, medium: 4, hard: 9 }[d];
+  state = freshMatch([name, t("computer")], burnSetting()); showGame(); beginDice();
+});
+$("burnHelp").addEventListener("click", () => {
+  const box = $("burnHelpText"), open = box.classList.toggle("hidden") === false;
+  $("burnHelp").setAttribute("aria-expanded", open);
+});
+$("hostButton").addEventListener("click", startHost);
+$("joinButton").addEventListener("click", joinRoom);
+$("leaveButton").addEventListener("click", teardown);
+$("waitingLeave").addEventListener("click", teardown);
+$("waitingCopyCode").addEventListener("click", () => copyText(room));
+$("waitingCopyLink").addEventListener("click", copyLink);
+$("rollButton").addEventListener("click", () => {
+  unlockAudio();
+  if (role === "guest") send({ type: "roll" }); else registerRoll(localPlayer());
+});
+const pickOrder = goFirst => {
+  unlockAudio();
+  if (role === "guest") send({ type: "choose", first: goFirst }); else chooseOrder(localPlayer(), goFirst);
+};
+$("firstButton").addEventListener("click", () => pickOrder(true));
+$("secondButton").addEventListener("click", () => pickOrder(false));
+$("resignButton").addEventListener("click", () => {
+  if (!state || state.phase === "gameEnd") return;
+  if (!window.confirm(t("confirmResign"))) return;
+  if (role === "guest") send({ type: "resign" }); else resign(localPlayer());
+});
+$("nextButton").addEventListener("click", () => { unlockAudio(); nextRound(); });
+$("newButton").addEventListener("click", () => { unlockAudio(); newMatch(); });
+
+// ---------- Start ----------
+$("burnMode").checked = false;
+$("nameInput").value = safeGet("congkak_name", "");
+let autoJoin = false;
+try {
+  const invite = new URL(location.href).searchParams.get("room");
+  if (invite && /^\d{5}$/.test(invite)) { $("roomInput").value = invite; autoJoin = true; }
+} catch {}
+translate();
+setTab("login");
+initAuth();
+renderAuth();
+unlockAudio();
+updateAudioHint();
+if (autoJoin) setTimeout(joinRoom, 400);
+})();
+</script>
+</body>
+</html>
