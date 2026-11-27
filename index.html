@@ -1124,7 +1124,7 @@ function render() {
 }
 function updateTimer() {
   const live = state && state.deadline && !state.busy && state.phase === "playing";
-  $("timerFill").style.width = (live ? Math.max(0, Math.min(1, (state.deadline - Date.now()) / 5000)) * 100 : 0) + "%";
+  $("timerFill").style.width = (live ? Math.max(0, Math.min(1, (state.deadline - Date.now()) / 12000)) * 100 : 0) + "%";
 }
 
 // ---------- Game logic ----------
